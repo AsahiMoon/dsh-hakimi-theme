@@ -189,10 +189,15 @@ body[data-hakimi-theme] [data-global-panel] {
 }
 
 /* ---- 左栏：让星空透上来 ----
- * 舞台铺满整窗后，左栏如果保持原来 94% 不透明的丝绒渐变，星空就被整块盖住
- * （这正是「左侧完全没星空」的直接原因）。这里改为：低不透明度渐变 + 背景模糊，
- * 做出原版那块「丝绒上浮着星尘」的玻璃感；文字靠 label 令牌与 0.62 的底衬
- * 保证可读。 */
+ * 舞台铺满整窗后，左栏如果保持不透明的丝绒渐变，星空就被整块盖住
+ * （这正是「左侧完全没星空」的直接原因）。这里只调低渐变的不透明度让星空透出。
+ *
+ * ⚠️ 绝对不能加 backdrop-filter / filter / transform / will-change / contain：
+ * 它们会让侧栏成为 position:fixed 后代的包含块。宿主在 Windows 标题栏形态下把
+ * 折叠按钮排成 `.toggle { position: fixed; top: …; left: 12px }`
+ * （SidebarRoot.module.css:52-58），定位基准一旦从视口变成侧栏，按钮就会跑到
+ * 侧栏里、再被 `.logoRow { overflow: hidden }` 裁掉 —— 表现为「显示/隐藏侧栏的
+ * 按钮消失」。透视感靠半透明渐变本身达成，代价是模糊。 */
 body[data-hakimi-theme] :has(> [data-slot="sidebar"]) {
   background: linear-gradient(
     180deg,
@@ -200,8 +205,6 @@ body[data-hakimi-theme] :has(> [data-slot="sidebar"]) {
     rgba(23, 21, 52, 0.4) 48%,
     rgba(26, 23, 58, 0.55) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(3px) saturate(1.08);
-  backdrop-filter: blur(3px) saturate(1.08);
 }
 
 /* 左栏填充令牌本身仍要压暗，但不能再是不透明实色，否则 :has() 那层被盖住。 */
