@@ -1,0 +1,66 @@
+{
+  "name": "dsh-hakimi-theme",
+  "version": "1.0.1",
+  "private": true,
+  "description": "哈基米星轨动态皮肤（Antigravity 版移植）：HiDPI 星空舞台、星图与占星表、立绘光环、悬浮沙漏与睡猫提灯，外加侧栏 ✦/✧ 实时开关。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/",
+    "docs/",
+    "icon.svg",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "build.py",
+    "make_artwork.py",
+    "src/theme.css.txt",
+    "src/surfaces.css",
+    "src/toggle.css",
+    "src/client.template.js",
+    "src/markup.json",
+    "assets/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsahiMoon/dsh-hakimi-theme.git"
+  },
+  "homepage": "https://github.com/AsahiMoon/dsh-hakimi-theme#readme",
+  "bugs": {
+    "url": "https://github.com/AsahiMoon/dsh-hakimi-theme/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "theme",
+    "hakimi",
+    "antigravity"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0",
+    "dsh": ">=0.2.2-rc.1"
+  }
+}

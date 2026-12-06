@@ -1,0 +1,37 @@
+{
+  "backdrop": {
+    "file": "backdrop.webp",
+    "w": 1600,
+    "h": 1000
+  },
+  "hero": {
+    "file": "hero.webp",
+    "w": 714,
+    "h": 828
+  },
+  "ribbon": {
+    "file": "ribbon.webp",
+    "w": 363,
+    "h": 340
+  },
+  "pendant": {
+    "file": "pendant.webp",
+    "w": 304,
+    "h": 360
+  },
+  "cat": {
+    "file": "cat.webp",
+    "w": 313,
+    "h": 340
+  },
+  "lantern": {
+    "file": "lantern.webp",
+    "w": 174,
+    "h": 280
+  },
+  "hourglass": {
+    "file": "hourglass.webp",
+    "w": 220,
+    "h": 320
+  }
+}

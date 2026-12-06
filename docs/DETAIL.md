@@ -1,0 +1,1 @@
+![The star-orbit skin applied to the DSH window: a velvet night backdrop with milky-way dust and a celestial chart in the centre, a ribbon in the top left corner, a swaying pendant at the top right, a floating hourglass on the left, a crescent and cat constellation above the transcript, and the character with her astrolabe halo and prism orbit at the lower right.](preview.svg)

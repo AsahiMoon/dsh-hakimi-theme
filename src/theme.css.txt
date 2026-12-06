@@ -1,0 +1,597 @@
+/* Hakimi Star-Orbit v6.2: 1:1 Xiaoke 2x Velvet Backdrop + Live SVG + Unified Hero Lock */
+html.hakimi-theme-on,
+html.hakimi-theme-on body {
+  background: #100f25 !important;
+  background-color: #100f25 !important;
+}
+
+#hakimi-theme-stage {
+  position: fixed !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  container-type: size;
+  background: #100f25;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+html.hakimi-theme-on #hakimi-theme-stage {
+  opacity: 1;
+}
+
+/* Smooth velvet base canvas + native HiDPI DPR crisp starfield/trellis canvas */
+#hakimi-theme-stage .hk-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  z-index: 0;
+}
+#hakimi-theme-stage .hk-stars-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+#hakimi-theme-stage .hk-svg-bg,
+#hakimi-theme-stage .hk-svg-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#hakimi-theme-stage .hk-svg-bg { z-index: 1; }
+#hakimi-theme-stage .hk-props-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+#hakimi-theme-stage .hk-bokeh-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+/* Soft feather-edged starry reading veil under chat text column (clean velvet tint, zero murkiness) */
+#hakimi-theme-stage .hk-reading-veil {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  bottom: 16px;
+  width: min(850px, 66cqw);
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(14, 13, 34, 0.34) 12%,
+    rgba(14, 13, 34, 0.44) 50%,
+    rgba(14, 13, 34, 0.34) 88%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 94%, transparent 100%);
+}
+#hakimi-theme-stage .hk-svg-frame { z-index: 5; }
+
+#hakimi-theme-stage .hk-prop {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+/* Top-left ribbon */
+#hakimi-theme-stage .hk-ribbon {
+  left: 1.2cqw;
+  top: 1.4cqh;
+  height: min(19cqh, 13.5cqw);
+  width: auto;
+  filter: drop-shadow(0 0 8px rgba(146, 144, 236, 0.24));
+}
+
+/* Top-right pendant + gentle wind sway */
+#hakimi-theme-stage .hk-pendant-wrap {
+  position: absolute;
+  right: 1.8cqw;
+  top: 1.2cqh;
+  transform-origin: 50% 0%;
+  animation: hk-pendant-sway 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+#hakimi-theme-stage .hk-pendant-cord {
+  position: absolute;
+  left: 50%;
+  top: -1.6cqh;
+  width: 1.4px;
+  height: 2.2cqh;
+  margin-left: -0.7px;
+  background: linear-gradient(180deg, rgba(242, 218, 166, 0.55), rgba(242, 218, 166, 0.92));
+}
+#hakimi-theme-stage .hk-pendant {
+  position: relative;
+  height: min(23cqh, 15.8cqw);
+  width: auto;
+  display: block;
+  filter: drop-shadow(0 0 9px rgba(232, 150, 220, 0.22));
+}
+
+/* Left-middle floating hourglass vignette */
+#hakimi-theme-stage .hk-hourglass-unit {
+  position: absolute;
+  left: 12.8cqw;
+  top: 52cqh;
+  width: min(21cqh, 14.5cqw);
+  height: min(21cqh, 14.5cqw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#hakimi-theme-stage .hk-hg-thread {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: min(11cqh, 8cqw);
+  margin-left: -0.5px;
+  background: linear-gradient(180deg, rgba(237, 213, 162, 0.20), rgba(237, 213, 162, 0.62));
+}
+#hakimi-theme-stage .hk-hg-anchor-star {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + min(11cqh, 8cqw) - 7px);
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+}
+#hakimi-theme-stage .hk-hg-glow {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(143, 139, 232, 0.16) 0%, rgba(143, 139, 232, 0.04) 48%, transparent 72%);
+  animation: hk-aura-breathe 6.0s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+#hakimi-theme-stage .hk-hg-ring {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  overflow: visible;
+}
+#hakimi-theme-stage .hk-hourglass {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 82%;
+  width: auto;
+  transform: translate(-50%, -50%);
+  animation: hk-hg-float 6.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px rgba(232, 150, 220, 0.20));
+  will-change: transform;
+}
+
+/* Bottom-left sleeping starry cat & warm breathing lantern (scaled down clear of composer) */
+#hakimi-theme-stage .hk-bl-group {
+  position: absolute;
+  left: 1.5cqw;
+  bottom: 1.8cqh;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.85cqw;
+}
+#hakimi-theme-stage .hk-cat {
+  position: relative;
+  height: min(18.2cqh, 12.0cqw);
+  width: auto;
+  transform-origin: 50% 85%;
+  animation: hk-cat-breathe 5.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(156, 140, 224, 0.20));
+  will-change: transform;
+}
+#hakimi-theme-stage .hk-lantern-wrap {
+  position: relative;
+  margin-bottom: 0.25cqh;
+}
+#hakimi-theme-stage .hk-lantern-glow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: min(16cqh, 11cqw);
+  height: min(16cqh, 11cqw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 180, 0.30) 0%, rgba(237, 213, 162, 0.09) 45%, transparent 72%);
+  animation: hk-lantern-breathe 5.4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+#hakimi-theme-stage .hk-lantern {
+  position: relative;
+  height: min(14.2cqh, 9.4cqw);
+  width: auto;
+  filter: drop-shadow(0 0 7px rgba(244, 216, 156, 0.24));
+}
+
+/* Unified Hero Unit (L4): Hero + Back Astrolabe Halo + 3D Prism Satellite Rings share EXACT 714x828 viewBox */
+#hakimi-theme-stage .hk-hero-unit {
+  position: absolute;
+  right: calc(-0.6cqw + 1.2cqw * var(--hk-right-open-p, 0));
+  bottom: 0;
+  height: min(calc(66cqh - 8cqh * var(--hk-right-open-p, 0)), calc(44cqw - 6cqw * var(--hk-right-open-p, 0)));
+  aspect-ratio: 714 / 828;
+  z-index: 3;
+  overflow: visible;
+  transform-origin: 60% 90%;
+  animation: hk-hero-float 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+#hakimi-theme-stage .hk-hero-unit > svg,
+#hakimi-theme-stage .hk-hero-unit > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#hakimi-theme-stage .hk-halo-back { z-index: 1; overflow: visible; }
+#hakimi-theme-stage .hk-hero {
+  z-index: 2;
+  filter: saturate(1.09) contrast(1.04) drop-shadow(0 0 10px rgba(232, 150, 220, 0.24));
+}
+#hakimi-theme-stage .hk-halo-front { z-index: 3; overflow: visible; }
+
+/* Foreground depth bokeh orbs (very subtle, clean) */
+#hakimi-theme-stage .hk-bokeh {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(6px);
+  animation: hk-bokeh-drift var(--dur, 12s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU Animations */
+#hakimi-theme-stage .hk-spin-cw-ultra {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hk-rot-cw 260s linear infinite;
+}
+#hakimi-theme-stage .hk-spin-ccw-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hk-rot-ccw 170s linear infinite;
+}
+#hakimi-theme-stage .hk-spin-cw-mid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hk-rot-cw 95s linear infinite;
+}
+#hakimi-theme-stage .hk-spin-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hk-rot-ccw 115s linear infinite;
+}
+#hakimi-theme-stage .hk-twinkle {
+  animation: hk-star-twinkle var(--dur, 4.6s) ease-in-out var(--delay, 0s) infinite;
+}
+#hakimi-theme-stage .hk-planet-bob {
+  animation: hk-planet-float 7.5s ease-in-out infinite;
+}
+#hakimi-theme-stage .hk-orbit-dash {
+  animation: hk-dash-flow 15s linear infinite;
+}
+#hakimi-theme-stage .hk-orbit-sway {
+  animation: hk-ring-pulse 7.2s ease-in-out infinite;
+}
+#hakimi-theme-stage .hk-hero-aura {
+  animation: hk-hero-aura-pulse 6.4s ease-in-out infinite;
+}
+#hakimi-theme-stage .hk-meteor {
+  position: absolute;
+  top: 22%;
+  left: 56%;
+  z-index: 2;
+  width: 170px;
+  height: 1.8px;
+  background: linear-gradient(90deg, transparent 0%, rgba(243, 230, 200, 0.72) 72%, #fffaf0 100%);
+  border-radius: 999px;
+  transform: rotate(-22deg) translate3d(120px, 0, 0);
+  opacity: 0;
+  animation: hk-meteor-fly 12s ease-in-out 2.2s infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes hk-rot-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes hk-rot-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+@keyframes hk-hero-float {
+  0%, 100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(-0.45deg); }
+}
+@keyframes hk-hg-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0px) rotate(-0.8deg); }
+  50% { transform: translate(-50%, -50%) translateY(-6px) rotate(0.8deg); }
+}
+@keyframes hk-aura-breathe {
+  0%, 100% { opacity: 0.65; transform: scale(0.95); }
+  50% { opacity: 1.0; transform: scale(1.06); }
+}
+@keyframes hk-hero-aura-pulse {
+  0%, 100% { opacity: 0.80; }
+  50% { opacity: 1.0; }
+}
+@keyframes hk-cat-breathe {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.022) scaleX(0.992); }
+}
+@keyframes hk-pendant-sway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.2deg); }
+}
+@keyframes hk-lantern-breathe {
+  0%, 100% { opacity: 0.68; transform: translate(-50%, -50%) scale(0.94); }
+  50% { opacity: 1.0; transform: translate(-50%, -50%) scale(1.08); }
+}
+@keyframes hk-star-twinkle {
+  0%, 100% { opacity: 0.66; }
+  50% { opacity: 1.0; }
+}
+@keyframes hk-planet-float {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1.0; }
+}
+@keyframes hk-bokeh-drift {
+  0%, 100% { transform: translate3d(0, 0px, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(6px, -14px, 0) scale(1.06); opacity: 0.90; }
+}
+@keyframes hk-dash-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -160; }
+}
+@keyframes hk-ring-pulse {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1.0; }
+}
+@keyframes hk-meteor-fly {
+  0%, 82% { opacity: 0; transform: rotate(-22deg) translate3d(130px, 0, 0); }
+  88% { opacity: 0.92; }
+  94% { opacity: 0; transform: rotate(-22deg) translate3d(-240px, 0, 0); }
+  100% { opacity: 0; transform: rotate(-22deg) translate3d(-240px, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hakimi-theme-stage .hk-spin-cw-ultra,
+  #hakimi-theme-stage .hk-spin-ccw-slow,
+  #hakimi-theme-stage .hk-spin-cw-mid,
+  #hakimi-theme-stage .hk-spin-ccw,
+  #hakimi-theme-stage .hk-hero-unit,
+  #hakimi-theme-stage .hk-hourglass,
+  #hakimi-theme-stage .hk-hg-glow,
+  #hakimi-theme-stage .hk-cat,
+  #hakimi-theme-stage .hk-pendant-wrap,
+  #hakimi-theme-stage .hk-lantern-glow,
+  #hakimi-theme-stage .hk-twinkle,
+  #hakimi-theme-stage .hk-planet-bob,
+  #hakimi-theme-stage .hk-orbit-dash,
+  #hakimi-theme-stage .hk-orbit-sway,
+  #hakimi-theme-stage .hk-hero-aura,
+  #hakimi-theme-stage .hk-bokeh,
+  #hakimi-theme-stage .hk-meteor {
+    animation: none !important;
+  }
+  #hakimi-theme-stage .hk-meteor { display: none !important; }
+}
+
+/* Keep ONLY the main app root layered above stage (NEVER touch position:fixed portals/lightboxes/dialogs!) */
+html.hakimi-theme-on [data-hk-app-root="1"] {
+  position: relative;
+  z-index: 1;
+}
+
+/* Transparent main chat stage & fade masks */
+html.hakimi-theme-on [data-hk-surface="stage"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+html.hakimi-theme-on [data-hk-surface="fade"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Top bars, tab bars, window controls: unified deep starry-indigo (zero harsh black!) */
+html.hakimi-theme-on [data-hk-surface="chrome"] {
+  background: rgba(18, 17, 42, 0.94) !important;
+  background-color: rgba(18, 17, 42, 0.94) !important;
+  border-color: rgba(186, 174, 240, 0.14) !important;
+}
+html.hakimi-theme-on [data-hk-surface="chrome-btn"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+html.hakimi-theme-on [data-hk-surface="chrome-btn"]:hover {
+  background: rgba(136, 132, 224, 0.24) !important;
+}
+
+/* Left sidebar & its sticky section headers / active row: zero harsh black! */
+html.hakimi-theme-on [data-hk-surface="sidebar"] {
+  background: linear-gradient(180deg, #13122b 0%, #171534 100%) !important;
+  background-color: #14132e !important;
+  border-right: 1px solid rgba(186, 174, 240, 0.16) !important;
+}
+html.hakimi-theme-on [data-hk-surface="sidebar-row"] {
+  background: rgba(26, 24, 58, 0.56) !important;
+  background-color: rgba(26, 24, 58, 0.56) !important;
+}
+html.hakimi-theme-on [data-hk-surface="sidebar-active"] {
+  background: linear-gradient(90deg, rgba(108, 96, 212, 0.44), rgba(146, 108, 216, 0.28)) !important;
+  background-color: rgba(104, 92, 206, 0.38) !important;
+  border: 1px solid rgba(240, 216, 166, 0.52) !important;
+  box-shadow: inset 3px 0 0 rgba(244, 220, 168, 0.85), 0 4px 14px rgba(10, 8, 30, 0.30) !important;
+}
+
+/* Right embedded webview/preview pane stays cleanly readable */
+html.hakimi-theme-on [data-hk-surface="pane"] {
+  background: rgba(17, 16, 40, 0.94) !important;
+  background-color: rgba(17, 16, 40, 0.94) !important;
+  border-color: rgba(186, 174, 240, 0.16) !important;
+}
+
+/* Elevated Composer Box: nebula-violet frosted glass + luminous champagne-gold border */
+html.hakimi-theme-on [data-hk-surface="composer"] {
+  background: linear-gradient(155deg, rgba(30, 28, 72, 0.86), rgba(20, 18, 50, 0.90)) !important;
+  background-color: rgba(26, 24, 62, 0.88) !important;
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1.5px solid rgba(236, 212, 162, 0.52) !important;
+  outline: none !important;
+  box-shadow:
+    0 0 0 1px rgba(156, 148, 244, 0.24),
+    0 10px 30px rgba(7, 6, 20, 0.54),
+    inset 0 1px 0 rgba(244, 224, 186, 0.18) !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+html.hakimi-theme-on [data-hk-surface="composer"]:focus-within {
+  border-color: rgba(244, 220, 168, 0.86) !important;
+  box-shadow:
+    0 0 0 1px rgba(244, 220, 168, 0.30),
+    0 0 24px rgba(156, 148, 244, 0.28),
+    0 10px 32px rgba(7, 6, 20, 0.60) !important;
+}
+html.hakimi-theme-on [data-hk-surface="composer"] > div {
+  border-color: rgba(186, 174, 240, 0.18) !important;
+}
+
+/* Dark floating cards, popovers, queued messages, background-task popups -> starry violet glass */
+html.hakimi-theme-on [data-hk-surface="card"] {
+  background: rgba(24, 22, 56, 0.88) !important;
+  background-color: rgba(24, 22, 56, 0.88) !important;
+  border: 1px solid rgba(196, 184, 248, 0.26) !important;
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 8px 26px rgba(7, 6, 22, 0.50) !important;
+}
+
+/* User message bubble: starry violet-lavender glass */
+html.hakimi-theme-on [data-hk-surface="bubble"] {
+  background: rgba(46, 42, 98, 0.82) !important;
+  background-color: rgba(46, 42, 98, 0.82) !important;
+  border: 1px solid rgba(208, 196, 252, 0.36) !important;
+  backdrop-filter: blur(10px);
+}
+
+/* Top-right toggle pill */
+#hakimi-theme-toggle {
+  position: fixed;
+  top: 5px;
+  right: 148px;
+  z-index: 99999;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 212, 162, 0.34);
+  background: rgba(20, 18, 46, 0.68);
+  color: rgba(244, 228, 198, 0.90);
+  font-size: 11px;
+  line-height: 1;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  cursor: pointer;
+  opacity: 0.48;
+  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  backdrop-filter: blur(8px);
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+#hakimi-theme-toggle:hover {
+  opacity: 1;
+  background: rgba(28, 25, 64, 0.94);
+  border-color: rgba(244, 220, 168, 0.72);
+}
+
+/* Star-Orbit File Context Menu & Toast (always available regardless of theme toggle) */
+#hakimi-file-ctxmenu {
+  position: fixed;
+  z-index: 2147483647;
+  min-width: 224px;
+  max-width: 340px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(20, 18, 48, 0.96);
+  border: 1px solid rgba(236, 212, 162, 0.44);
+  box-shadow:
+    0 12px 34px rgba(6, 5, 20, 0.68),
+    0 0 0 1px rgba(143, 139, 232, 0.18),
+    inset 0 1px 0 rgba(244, 224, 186, 0.14);
+  backdrop-filter: blur(16px) saturate(1.2);
+  color: #f2ecff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  user-select: none;
+  display: none;
+}
+#hakimi-file-ctxmenu.open {
+  display: block;
+}
+#hakimi-file-ctxmenu .hk-ctx-header {
+  padding: 5px 9px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(186, 174, 240, 0.16);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: rgba(237, 213, 162, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hakimi-file-ctxmenu .hk-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(244, 240, 255, 0.94);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+#hakimi-file-ctxmenu .hk-ctx-item:hover {
+  background: rgba(132, 124, 228, 0.28);
+  color: #fffaf0;
+}
+#hakimi-file-ctxmenu .hk-ctx-icon {
+  width: 16px;
+  text-align: center;
+  opacity: 0.92;
+  flex-shrink: 0;
+}
+#hakimi-file-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 2147483647;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(22, 20, 54, 0.94);
+  border: 1px solid rgba(236, 212, 162, 0.48);
+  box-shadow: 0 8px 24px rgba(6, 5, 20, 0.56);
+  color: #f6ead2;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#hakimi-file-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

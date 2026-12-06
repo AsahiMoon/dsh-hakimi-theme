@@ -1,0 +1,56 @@
+/* 侧栏底部那颗 ✦ 开关的样式。
+ *
+ * 它必须**常驻**：用户关掉皮肤后正是最需要找到「怎么开回来」的时刻，而这颗
+ * 按钮如果跟着主题样式表一起被卸载，就会退回浏览器默认的裸按钮（灰底、斜角、
+ * 高度与字号都会变），侧栏底部会肉眼可见地坏掉。所以这份样式由独立的
+ * ctx.effect 挂载，与星空舞台的生死无关。
+ */
+.dsh-hakimi-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 212, 162, 0.34);
+  background: rgba(20, 18, 46, 0.68);
+  color: rgba(244, 228, 198, 0.9);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  user-select: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+/* 关闭态压暗到 0.72，但文字与图标仍清晰可读：这是唯一的入口。 */
+.dsh-hakimi-toggle[aria-checked="false"] {
+  opacity: 0.72;
+  border-color: rgba(186, 174, 240, 0.3);
+}
+
+.dsh-hakimi-toggle:hover {
+  opacity: 1;
+  background: rgba(28, 25, 64, 0.94);
+  border-color: rgba(244, 220, 168, 0.72);
+}
+
+.dsh-hakimi-toggle:focus-visible {
+  outline: 2px solid rgba(244, 220, 168, 0.72);
+  outline-offset: 2px;
+}
+
+/* 窄栏（56px 轨道）只留一颗星，不留文字。 */
+.dsh-hakimi-toggle[data-compact="1"] {
+  padding: 0;
+  width: 28px;
+  min-width: 28px;
+}

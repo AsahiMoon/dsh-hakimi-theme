@@ -1,0 +1,330 @@
+/* ===========================================================================
+ * DSH 适配层（与原版皮肤配合使用，本文件晚于原版样式表注入，同名冲突以本层为准）
+ *
+ * 原版把「表面语义」写在 data-hk-surface 属性上（由 DOM 扫描器现场标注）。
+ * DSH 有稳定锚点（data-slot / data-composer-card / data-message-bubble）和完整的
+ * --dsw-* 设计令牌体系，所以这一层改用「令牌 + 稳定锚点」，不猜 CSS 模块哈希；
+ * 视觉配方（丝绒靛蓝 / 香槟金描边 / 星云紫玻璃）与原版逐条对应。
+ * ======================================================================== */
+
+/* 原版把舞台挂在 z-index:0 并把整个应用根抬到 1；但 DSH 有一部分浮层门户到
+   body 且使用默认层叠级，抬高 #root 会把它们压到下面。这里改为把舞台沉到负层，
+   页面基色交给 html，body 让路——观感一致（舞台整屏铺满同一底色），门户不受影响。
+   注意：原版样式表里 `html.hakimi-theme-on body { background: #100f25 !important }`
+   会把 body 涂实、把负层舞台整体盖住，所以下面这条必须带 [data-hakimi-theme]
+   抬高特异性，不能只靠注入顺序。 */
+html.hakimi-theme-on {
+  background-color: #100f25 !important;
+}
+
+html.hakimi-theme-on body[data-hakimi-theme] {
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html.hakimi-theme-on #hakimi-theme-stage {
+  /* 只动层叠顺序：位置与尺寸由客户端按聊天列实时写入内联样式，
+     这里绝不能接管 left/top/width/height，否则星空会铺到侧栏上。 */
+  z-index: -2 !important;
+  -webkit-app-region: initial !important;
+  app-region: initial !important;
+}
+
+/* 原版把「应用根」抬到 z-index:1 —— DSH 里不需要（舞台已在负层），
+   而且会盖住门户到 body 的菜单与弹窗。 */
+html.hakimi-theme-on [data-hk-app-root="1"] {
+  z-index: auto !important;
+  position: static !important;
+}
+
+/* ---- 立绘与装饰贴图 ----
+ * 原版用 canvas + createImageBitmap 逐张绘制，依赖异步解码，失败时静默留白；
+ * 这里改用 <img> 直接吃 base64，需要额外保证的只有两条：块级显示，以及
+ * object-fit 让贴图在既有高度约束内等比贴合（原版靠 canvas 尺寸等于位图尺寸
+ * 达成同样效果）。宽高仍由原版 CSS 的高度/纵横比公式决定，不做改动。 */
+#hakimi-theme-stage img[data-asset] {
+  display: block;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* 立绘：原版把它铺满 714×828 的 hero-unit 坐标盒（canvas 就是那个尺寸） */
+#hakimi-theme-stage .hk-hero-unit > .hk-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  z-index: 2;
+}
+
+/* 背景画布是唯一仍用 canvas 的贴图，保持原版铺满不裁切的口径。 */
+
+/* ---- 设计令牌：深星空靛蓝 + 香槟金 ----
+ * 宿主把主题令牌以**内联样式**写在 body 上（ThemePresenter.apply 逐个
+ * setProperty）。内联声明压过任何作者声明，所以下面每条都必须 !important，
+ * 否则整块失效、页面基色保持不透明、星空被盖死。 */
+body[data-hakimi-theme],
+body[data-hakimi-theme][data-ds-dark-theme] {
+  /* 基色必须在 body 上清透（令牌继承），中栏整条链路才会一起透出星空 */
+  --dsw-alias-bg-base: transparent !important;
+  --dsw-alias-bg-document-preview: rgba(17, 16, 40, 0.94) !important;
+  --dsw-alias-bg-layer-1: rgba(26, 24, 58, 0.86) !important;
+  --dsw-alias-bg-layer-2: rgba(31, 29, 68, 0.84) !important;
+  --dsw-alias-bg-layer-3: rgba(37, 34, 82, 0.88) !important;
+  --dsw-alias-bg-overlay: rgba(20, 18, 48, 0.94) !important;
+  --dsw-alias-bg-mask-1: rgba(8, 7, 24, 0.58) !important;
+  --dsw-alias-bg-mask-2: rgba(8, 7, 24, 0.28) !important;
+  --dsw-alias-bg-mask-3: rgba(8, 7, 24, 0.52) !important;
+
+  --dsw-specific-sidebar-fill: rgba(20, 18, 47, 0.58) !important;
+  --dsw-specific-sidebar-nav-item-active: rgba(104, 92, 206, 0.38) !important;
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(240, 216, 166, 0.52) !important;
+  --dsw-specific-tip: rgba(26, 24, 58, 0.9) !important;
+
+  --dsw-specific-input-major: rgba(26, 24, 62, 0.88) !important;
+  --dsw-specific-bubble: rgba(46, 42, 98, 0.82) !important;
+  --dsw-specific-bubble-highlight: rgba(58, 52, 118, 0.86) !important;
+  --dsw-specific-menu: rgba(24, 22, 56, 0.88) !important;
+  --dsw-menu-surface-fill: rgba(24, 22, 56, 0.88) !important;
+  --dsw-menu-backdrop-filter: blur(14px) saturate(1.15) !important;
+  --dsw-alias-menu-group-header-fill: rgba(28, 26, 62, 0.92) !important;
+
+  --dsw-alias-card-fill: rgba(24, 22, 56, 0.88) !important;
+  --dsw-alias-card-fill-hover: rgba(30, 28, 70, 0.9) !important;
+  --dsw-alias-card-tile-fill: rgba(26, 24, 60, 0.86) !important;
+  --dsw-alias-hovercard-bg: rgba(26, 24, 60, 0.94) !important;
+  --dsw-alias-tooltip-bg: rgba(26, 24, 60, 0.94) !important;
+  --dsw-alias-toast-bg: rgba(22, 20, 54, 0.94) !important;
+  --dsw-alias-settings-card-fill: rgba(26, 24, 58, 0.88) !important;
+  --dsw-alias-settings-card-stroke: rgba(196, 184, 248, 0.24) !important;
+  --dsw-alias-markdown-code-block: rgba(18, 17, 42, 0.74) !important;
+  --dsw-alias-markdown-code-block-banner: rgba(24, 22, 58, 0.86) !important;
+  --dsw-alias-markdown-inline-code: rgba(30, 27, 72, 0.9) !important;
+  --dsw-alias-turn-trigger-bg: rgba(30, 28, 66, 0.62) !important;
+  --dsw-alias-turn-trigger-bg-hover: rgba(40, 36, 88, 0.78) !important;
+
+  --dsw-alias-border-l1: rgba(186, 174, 240, 0.16) !important;
+  --dsw-alias-border-l2: rgba(196, 184, 248, 0.24) !important;
+  --dsw-alias-border-l3: rgba(186, 174, 240, 0.2) !important;
+  --dsw-alias-border-l4: rgba(236, 212, 162, 0.42) !important;
+  --dsw-alias-border-selected: rgba(240, 216, 166, 0.6) !important;
+
+  --dsw-alias-label-primary: #f2ecff !important;
+  --dsw-alias-label-secondary: rgba(214, 208, 246, 0.86) !important;
+  --dsw-alias-label-tertiary: rgba(196, 190, 236, 0.72) !important;
+  --dsw-alias-label-caption: rgba(196, 190, 236, 0.66) !important;
+  --dsw-alias-label-dimmed: rgba(184, 178, 226, 0.62) !important;
+
+  --dsw-alias-interactive-bg-hover: rgba(132, 124, 228, 0.22) !important;
+  --dsw-alias-interactive-bg-hover-solid: rgba(132, 124, 228, 0.3) !important;
+  --dsw-alias-interactive-bg-active: rgba(132, 124, 228, 0.32) !important;
+
+  --dsw-alias-scrollbar-bg-l1: rgba(143, 139, 232, 0.22) !important;
+  --dsw-alias-scrollbar-bg-l2: rgba(143, 139, 232, 0.28) !important;
+  --dsw-alias-scrollbar-hover-l1: rgba(237, 213, 162, 0.34) !important;
+  --dsw-alias-scrollbar-hover-l2: rgba(237, 213, 162, 0.42) !important;
+
+  --dsw-alias-button-elevated-fill: rgba(36, 33, 80, 0.9) !important;
+  --dsw-alias-button-floating-fill: rgba(36, 33, 80, 0.9) !important;
+  --dsw-alias-button-floating-hover: rgba(46, 42, 100, 0.94) !important;
+
+  /* 其余表面令牌：宿主浅色主题下这些会解析成浅色值，压在深靛蓝上会出现
+     白块（骨架屏、插图底、主按钮、开关滑块）。一并覆成同一套丝绒色。 */
+  --dsw-alias-bg-skeleton: rgba(38, 35, 78, 0.7) !important;
+  --dsw-alias-bg-multi-select: rgba(104, 92, 206, 0.24) !important;
+  --dsw-alias-bg-module-platform: rgba(20, 18, 47, 0.94) !important;
+  --dsw-alias-bg-mask-drop: rgba(8, 7, 24, 0.7) !important;
+  --dsw-alias-bg-mask-photo: rgba(8, 7, 24, 0.88) !important;
+  --dsw-alias-illustration-background: rgba(24, 22, 56, 0.9) !important;
+  --dsw-alias-illustration-backing: rgba(30, 28, 70, 0.9) !important;
+  --dsw-alias-illustration-detail: rgba(46, 42, 98, 0.9) !important;
+  --dsw-alias-illustration-inset: rgba(20, 18, 47, 0.9) !important;
+  --dsw-alias-illustration-shadow: rgba(8, 7, 24, 0.5) !important;
+  --dsw-alias-illustration-surface: rgba(31, 29, 68, 0.92) !important;
+  --dsw-alias-button-primary-fill: rgba(122, 110, 226, 0.94) !important;
+  --dsw-alias-button-primary-hover: rgba(140, 128, 238, 0.96) !important;
+  --dsw-alias-button-primary-dimmed: rgba(96, 86, 188, 0.62) !important;
+  --dsw-alias-switch-thumb: #f4f1ff !important;
+  --dsw-alias-markdown-placeholder: rgba(196, 190, 236, 0.5) !important;
+  --dsw-alias-label-on-color: #fdfbff !important;
+  --dsw-alias-label-primary-inverted: rgba(18, 17, 42, 0.94) !important;
+  --dsw-specific-file-upload-track: rgba(30, 27, 72, 0.9) !important;
+  --dsw-specific-guide-hero: rgba(26, 24, 60, 0.9) !important;
+  --dsw-specific-login-input: rgba(26, 24, 58, 0.9) !important;
+  --dsw-specific-selector: rgba(24, 22, 56, 0.9) !important;
+  --dsw-specific-sidebar-right-flash: rgba(104, 92, 206, 0.28) !important;
+}
+
+/* 原生 UA 控件（select 弹层、原生右键菜单、焦点环）跟随深色。 */
+html.hakimi-theme-on {
+  color-scheme: dark !important;
+}
+
+/* ---- 壳层：整窗 AppFrame 本体让路，标题栏横条保留深星空靛蓝 ----
+ * [data-windows-titlebar] 由渲染进程写在 <html> 上（ThemePresenter/preload 的
+ * root 就是 documentElement），所以属性选择器必须挂在 html 上。 */
+body[data-hakimi-theme] :has(> [data-shell-overlay]) {
+  background: transparent !important;
+}
+
+html[data-windows-titlebar] body[data-hakimi-theme] :has(> [data-shell-overlay])::before {
+  background: rgba(18, 17, 42, 0.94) !important;
+}
+
+body[data-hakimi-theme] #root {
+  background: transparent !important;
+}
+
+/* 全屏面板（设置、插件管理、文件预览等）自己读 bg-base，而基色在皮肤下是透明的；
+   给它们一层极淡的丝绒底，避免大段正文直接压在星尘上。聊天区不受影响：
+   那里由原版的 .hk-reading-veil 护眼暗带负责。 */
+body[data-hakimi-theme] [data-global-panel] {
+  background: rgba(16, 15, 37, 0.62) !important;
+}
+
+/* ---- 左栏：让星空透上来 ----
+ * 舞台铺满整窗后，左栏如果保持原来 94% 不透明的丝绒渐变，星空就被整块盖住
+ * （这正是「左侧完全没星空」的直接原因）。这里改为：低不透明度渐变 + 背景模糊，
+ * 做出原版那块「丝绒上浮着星尘」的玻璃感；文字靠 label 令牌与 0.62 的底衬
+ * 保证可读。 */
+body[data-hakimi-theme] :has(> [data-slot="sidebar"]) {
+  background: linear-gradient(
+    180deg,
+    rgba(19, 18, 43, 0.52) 0%,
+    rgba(23, 21, 52, 0.4) 48%,
+    rgba(26, 23, 58, 0.55) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.08);
+  backdrop-filter: blur(3px) saturate(1.08);
+}
+
+/* 左栏填充令牌本身仍要压暗，但不能再是不透明实色，否则 :has() 那层被盖住。 */
+body[data-hakimi-theme][data-ds-dark-theme] {
+  --dsw-specific-sidebar-fill: rgba(20, 18, 47, 0.58) !important;
+}
+
+/* ==== 左栏会话列表：星轨配方 ====
+ * 宿主把会话行渲染成 role="treeitem" + data-row-key，用 aria-selected 标当前
+ * 会话，分组头带 data-sidebar-workspace-header，滚动区带 data-sidebar-list-area
+ * —— 都是宿主自己写的稳定锚点，不是 CSS 模块哈希。据此上色即可贴合原版的
+ * 「星蓝紫玻璃 + 香槟金选中边」配方；尺寸变量（行高、内距、缩进）一律不碰，
+ * 避免和宿主的布局计算打架。
+ */
+
+/* 会话行 / 工作区行：圆角 + 过渡，让悬停与选中不硬切。 */
+body[data-hakimi-theme] [role="treeitem"][data-row-key] {
+  border-radius: 10px;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+/* 悬停：星蓝紫薄雾（对应原版 hk-surface="sidebar-row" 的 rgba(26,24,58,0.56)） */
+@media (hover: hover) {
+  body[data-hakimi-theme] [role="treeitem"][data-row-key]:hover {
+    background-color: rgba(38, 35, 86, 0.62) !important;
+  }
+}
+
+/* 选中行：原版的「渐变底 + 左侧香槟金竖条 + 金边」——整个侧栏最醒目的一处，
+   让当前会话在星轨底上一眼可辨。 */
+body[data-hakimi-theme] [role="treeitem"][data-row-key][aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(108, 96, 212, 0.46), rgba(146, 108, 216, 0.26)) !important;
+  box-shadow:
+    inset 3px 0 0 rgba(244, 220, 168, 0.88),
+    inset 0 0 0 1px rgba(240, 216, 166, 0.34),
+    0 4px 14px rgba(10, 8, 30, 0.32);
+  color: #fbf7ff !important;
+}
+
+/* 工作区分组头：一道极淡的星尘下划线，代替宿主的实线分隔。 */
+body[data-hakimi-theme] [data-sidebar-workspace-header] {
+  border-bottom: 1px solid rgba(186, 174, 240, 0.12) !important;
+}
+
+/* 行内的时间戳：压到香槟金一侧，和整体的暖金点缀呼应。
+ * 这是本层唯一按类名子串命中的规则（宿主没给时间戳写 data 属性）；
+ * 命中失败也无副作用——它只是保持主题的 tertiary 色。 */
+body[data-hakimi-theme] [role="treeitem"][data-row-key] [class*="time"] {
+  color: rgba(237, 213, 162, 0.62) !important;
+}
+
+/* 左栏滚动条：细金线，悬停提亮（与原版整页取色一致）。 */
+body[data-hakimi-theme] [data-sidebar-list-area] ::-webkit-scrollbar {
+  width: 6px;
+}
+
+body[data-hakimi-theme] [data-sidebar-list-area] ::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: rgba(143, 139, 232, 0.26);
+}
+
+body[data-hakimi-theme] [data-sidebar-list-area] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(237, 213, 162, 0.42);
+}
+
+/* ---- 右栏预览面板：保持可读的实色底（原版 pane 配方） ---- */
+body[data-hakimi-theme] [data-sidebar-right-panel][data-sidebar-right-open] {
+  background-color: rgba(17, 16, 40, 0.94) !important;
+  border-color: rgba(186, 174, 240, 0.16) !important;
+}
+
+/* 右栏铺满时（全屏预览），它盖在整窗舞台上；给一层丝绒底，正文不至于压星尘。 */
+body[data-hakimi-theme] [data-sidebar-right-panel="fullscreen"] {
+  background-color: rgba(16, 15, 37, 0.97) !important;
+}
+
+/* ---- 输入卡：星云紫玻璃 + 香槟金发光描边（原版 composer 配方） ---- */
+body[data-hakimi-theme] [data-composer-card] {
+  background: linear-gradient(155deg, rgba(30, 28, 72, 0.86), rgba(20, 18, 50, 0.9)) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow:
+    0 0 0 1px rgba(236, 212, 162, 0.52),
+    0 0 0 3px rgba(156, 148, 244, 0.24),
+    0 10px 30px rgba(7, 6, 20, 0.54) !important;
+  transition: box-shadow 0.22s ease;
+}
+
+body[data-hakimi-theme] [data-composer-card]:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(244, 220, 168, 0.86),
+    0 0 24px rgba(156, 148, 244, 0.28),
+    0 10px 32px rgba(7, 6, 20, 0.6) !important;
+}
+
+body[data-hakimi-theme] [data-composer-card] > div {
+  border-color: rgba(186, 174, 240, 0.18) !important;
+}
+
+/* ---- 用户气泡：星空薰衣草玻璃 ---- */
+body[data-hakimi-theme] [data-message-bubble] {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* ---- 浮层卡片 / 弹窗 / 菜单：星蓝紫玻璃 ---- */
+body[data-hakimi-theme] [role="dialog"],
+body[data-hakimi-theme] [role="menu"] {
+  border-color: rgba(196, 184, 248, 0.26) !important;
+}
+
+/* ---- 整屏浮层（引导页、插件市场全屏、灯箱）----
+ * 它们读 --dsw-alias-bg-base，而基色在皮肤下是透明的；不给底的话正文会直接
+ * 压在星尘上。按「铺满视口且 fixed」这一结构特征命中，不猜类名。 */
+body[data-hakimi-theme] [role="dialog"][aria-modal="true"],
+body[data-hakimi-theme] [data-dsh-market-fullscreen] {
+  background-color: rgba(16, 15, 37, 0.97) !important;
+}
+
+/* 复原态：插件关闭时本层不应留下任何痕迹（属性在客户端被摘掉，这里只兜底）。 */
+html:not(.hakimi-theme-on) body[data-hakimi-theme] {
+  background-color: transparent !important;
+}

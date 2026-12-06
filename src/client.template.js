@@ -1,0 +1,691 @@
+/* DSH 插件：哈基米星轨动态皮肤（Antigravity 版移植）。
+ *
+ * 与原版（注入 Antigravity preload 的一段 IIFE）的差别只在「挂载方式」：
+ *   · 原版把 <style> 与 <div id="hakimi-theme-stage"> 直接写进页面，生命周期靠
+ *     preload 常驻；这里同样写进页面，但整个生命周期挂在 ctx.effect 上，卸载插件
+ *     即逐条还原。
+ *   · 原版用 DOM 扫描器给宿主元素打 data-hk-surface 标记来上色；DSH 有稳定锚点
+ *     （data-slot / data-composer-card / data-message-bubble）与完整的 --dsw-* 设计
+ *     令牌体系，于是配色改用「令牌覆盖 + 稳定锚点」实现（见 DSH_SURFACES_CSS），
+ *     视觉配方（丝绒靛蓝玻璃 / 香槟金描边 / 星云紫）与原版逐条对应。
+ *   · 原版右上角的 ✦ 开关是固定药丸；这里注册进侧栏底部座位
+ *     （sidebar.footer.action），样式仍是那颗香槟金药丸。
+ * 星空舞台本体（canvas 高清星尘、菱格纹、星座、贴图坐标与动效）与原版同一套代码。
+ */
+window.__ModuleLoader__.load({
+  id: 'dsh-hakimi-theme',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+
+    /* 构建期注入（build.py） */
+    const THEME_CSS = __THEME_CSS__;
+    const SURFACES_CSS = __SURFACES_CSS__;
+    const TOGGLE_CSS = __TOGGLE_CSS__;
+    const MARKUP = __MARKUP__;
+    const ASSETS = __ASSETS__;
+
+    const STAGE_ID = 'hakimi-theme-stage';
+    const TOGGLE_STYLE_ID = 'dsh-hakimi-toggle-style';
+    const STORAGE_KEY = 'dsh_hakimi_star_orbit_theme_v1';
+    const CHANGE_EVENT = 'dsh-hakimi-theme-change';
+    const OWN_IDS = new Set([STAGE_ID]);
+
+    /* 稳定的开关回调引用：组件必须是稳定函数类型，否则每次 slot 重渲染都会
+       unmount/remount 整颗按钮（宿主实测 20+ 次/秒）。 */
+    const toggleRef = { current: function () {} };
+
+    function isEnabled() {
+      try {
+        return window.localStorage.getItem(STORAGE_KEY) !== '0';
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function applyEnabledFlag(on) {
+      document.documentElement.classList.toggle('hakimi-theme-on', on);
+      const body = document.body;
+      if (!body) return;
+      if (on) body.setAttribute('data-hakimi-theme', '');
+      else body.removeAttribute('data-hakimi-theme');
+    }
+
+    /* ---------------- 星空渲染：与原版 renderCrispStarfield 同源 ---------------- */
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function drawStar4(ctx, x, y, r, col, thin) {
+      const k2 = thin === undefined ? 0.28 : thin;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const ang = (Math.PI / 2) * Math.floor(k / 2) + (k % 2 ? Math.PI / 4 : 0) - Math.PI / 2;
+        const rr = (k % 2 === 0) ? r : r * k2;
+        const px = x + rr * Math.cos(ang);
+        const py = y + rr * Math.sin(ang);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = col;
+      ctx.fill();
+    }
+
+    function createStarfield(canvas) {
+      let lastKey = '';
+      return function render(stageW, stageH) {
+        if (!canvas || stageW < 10 || stageH < 10) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const key = stageW + 'x' + stageH + '@' + dpr;
+        if (key === lastKey) return;
+        lastKey = key;
+
+        const pw = Math.round(stageW * dpr);
+        const ph = Math.round(stageH * dpr);
+        canvas.width = pw;
+        canvas.height = ph;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, pw, ph);
+
+        /* 与 SVG preserveAspectRatio="xMidYMid slice" 同一 1600x1000 逻辑空间 */
+        const W = 1600;
+        const H = 1000;
+        const scale = Math.max(pw / W, ph / H);
+        const offX = (pw - W * scale) * 0.5;
+        const offY = (ph - H * scale) * 0.5;
+
+        ctx.save();
+        ctx.translate(offX, offY);
+        ctx.scale(scale, scale);
+
+        /* 1. 45° 极浅菱格纹 + 细金点，中心径向擦除 */
+        const trCv = document.createElement('canvas');
+        trCv.width = pw;
+        trCv.height = ph;
+        const tctx = trCv.getContext('2d');
+        if (tctx) {
+          tctx.translate(offX, offY);
+          tctx.scale(scale, scale);
+          const step = 70;
+          tctx.strokeStyle = 'rgba(143, 139, 232, 0.068)';
+          tctx.lineWidth = 0.55 / Math.max(1, scale * 0.55);
+          tctx.beginPath();
+          for (let k = -H; k <= W + H; k += step) {
+            tctx.moveTo(k, 0);
+            tctx.lineTo(k + H, H);
+            tctx.moveTo(k, 0);
+            tctx.lineTo(k - H, H);
+          }
+          tctx.stroke();
+          tctx.fillStyle = 'rgba(237, 213, 162, 0.13)';
+          for (let i = 0; i <= Math.floor(W / step) + 1; i++) {
+            for (let j = 0; j <= Math.floor(H / step) + 1; j++) {
+              for (const off of [[0, 0], [step / 2, step / 2]]) {
+                tctx.beginPath();
+                tctx.arc(i * step + off[0], j * step + off[1], 1.15, 0, Math.PI * 2);
+                tctx.fill();
+              }
+            }
+          }
+          tctx.globalCompositeOperation = 'destination-out';
+          const mg = tctx.createRadialGradient(704, 470, 120, 704, 470, 590);
+          mg.addColorStop(0, 'rgba(0,0,0,1)');
+          mg.addColorStop(0.42, 'rgba(0,0,0,0.88)');
+          mg.addColorStop(1, 'rgba(0,0,0,0)');
+          tctx.fillStyle = mg;
+          tctx.fillRect(-200, -200, W + 400, H + 400);
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(trCv, 0, 0);
+          ctx.restore();
+        }
+
+        /* 2. 2,600 颗银河星尘 */
+        const rand = mulberry32(7);
+        const gauss = function () {
+          const u = Math.max(1e-7, rand());
+          const v = rand();
+          return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        };
+        const ax = 90;
+        const ay = 70;
+        const bx = 1351;
+        const by = 503;
+        const dist = Math.hypot(bx - ax, by - ay);
+        const ux = (bx - ax) / dist;
+        const uy = (by - ay) / dist;
+        const nx = -uy;
+        const ny = ux;
+        const cols = [[243, 230, 200], [143, 139, 232], [237, 213, 162], [232, 150, 220]];
+        const radii = [0.55, 0.65, 0.85, 1.05, 1.4];
+
+        for (let i = 0; i < 2600; i++) {
+          const s = Math.pow(rand(), 0.8);
+          const off = gauss() * 55 * (0.6 + 0.6 * Math.sin(s * Math.PI));
+          const x = ax + ux * dist * s + nx * off;
+          const y = ay + uy * dist * s + ny * off;
+          if (x < 0 || x > W || y < 0 || y > H) continue;
+          if (x > 430 && x < 1170 && y > 110 && y < 860 && rand() < 0.75) continue;
+          const r = radii[Math.floor(rand() * radii.length)];
+          const c = cols[Math.floor(rand() * cols.length)];
+          const al = (60 + rand() * 140) / 255;
+          ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + al.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* 3. 260 颗细碎微星 + 22 颗四角亮星 */
+        const sr = [0.65, 0.85, 1.15];
+        for (let i = 0; i < 260; i++) {
+          const x = rand() * W;
+          const y = rand() * H;
+          const r = sr[Math.floor(rand() * sr.length)];
+          const al = (75 + rand() * 135) / 255;
+          ctx.fillStyle = 'rgba(243,230,200,' + al.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const starCols = ['rgba(237,213,162,0.88)', 'rgba(243,230,200,0.88)', 'rgba(232,150,220,0.86)'];
+        for (let i = 0; i < 22; i++) {
+          const x = 40 + rand() * (W - 80);
+          const y = 40 + rand() * (H - 80);
+          const r = 4.2 + rand() * 5.0;
+          drawStar4(ctx, x, y, r, starCols[Math.floor(rand() * starCols.length)], 0.28);
+        }
+
+        /* 4. 猫猫星座 */
+        const ox = 195;
+        const oy = 152;
+        const csc = 0.90;
+        const cat = [[0, 60], [8, 0], [45, 38], [95, 38], [132, 0], [140, 60], [125, 110], [70, 135], [15, 110]]
+          .map(function (p) { return [ox + p[0] * csc, oy + p[1] * csc]; });
+        ctx.strokeStyle = 'rgba(243,230,200,0.47)';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        cat.forEach(function (p, idx) {
+          if (idx === 0) ctx.moveTo(p[0], p[1]);
+          else ctx.lineTo(p[0], p[1]);
+        });
+        ctx.closePath();
+        ctx.stroke();
+        for (const p of cat) drawStar4(ctx, p[0], p[1], 7.8, 'rgba(243,230,200,0.95)', 0.28);
+        drawStar4(ctx, ox + 48 * csc, oy + 78 * csc, 4.2, 'rgba(237,213,162,0.92)', 0.28);
+        drawStar4(ctx, ox + 92 * csc, oy + 78 * csc, 4.2, 'rgba(237,213,162,0.92)', 0.28);
+
+        /* 5. 弯月与双星 */
+        const mc = document.createElement('canvas');
+        mc.width = 120;
+        mc.height = 120;
+        const mctx = mc.getContext('2d');
+        if (mctx) {
+          mctx.fillStyle = 'rgba(243,230,200,0.88)';
+          mctx.beginPath();
+          mctx.arc(60, 60, 22, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.globalCompositeOperation = 'destination-out';
+          mctx.beginPath();
+          mctx.arc(70, 50, 19, 0, Math.PI * 2);
+          mctx.fill();
+          ctx.drawImage(mc, 1150 - 60, 150 - 60);
+        }
+        drawStar4(ctx, 1134, 124, 6.2, 'rgba(237,213,162,0.92)', 0.28);
+        drawStar4(ctx, 1168, 174, 4.0, 'rgba(232,150,220,0.88)', 0.28);
+
+        ctx.restore();
+      };
+    }
+
+    /* 贴图直接落成 <img>，不走 canvas：
+       · canvas 需要 createImageBitmap 异步解码，任何一次失败都只剩一张空白布，
+         界面看不出错（立绘曾经就是这样消失的）；
+       · <img> 的解码失败会在元素上留下可诊断的 error，且能复用浏览器缓存。
+       原版用 canvas 是为了和 SVG 共用一个坐标系，这里 container queries 已经
+       把同样的坐标公式搬到 CSS 里，<img> 宽度写 100% 即可等比贴合。 */
+    function paintCutout(img, asset) {
+      if (!img || !asset) return;
+      img.src = 'data:image/webp;base64,' + asset.b64;
+      img.width = asset.w;
+      img.height = asset.h;
+      img.decoding = 'async';
+      img.draggable = false;
+      img.addEventListener('error', function () {
+        console.warn('[dsh-hakimi-theme] 贴图解码失败:', img.className, asset.w + 'x' + asset.h);
+      }, { once: true });
+    }
+
+    /* ---------------- 舞台几何 ---------------- */
+
+    /* 退化路径：没有会话容器时（比如没选会话的空白页），退回
+       「左栏右边界 → 右栏左边界」。左栏只接受宽度像侧栏的祖先（≤ 45% 视口宽），
+       否则会一路找到整窗的 .frame。 */
+    function sidebarRightEdge(vw) {
+      const el = document.querySelector('[data-slot="sidebar"]');
+      if (!el) return 0;
+      const limit = Math.max(240, Math.round(vw * 0.45));
+      let best = 0;
+      let cur = el;
+      for (let depth = 0; depth < 4 && cur && cur !== document.body; depth++) {
+        const r = cur.getBoundingClientRect();
+        if (r.width >= 1 && r.width <= limit && r.height >= 1 && r.left <= 8) {
+          best = Math.max(best, Math.round(r.right));
+        }
+        if (best > 0 && r.width > limit) break;
+        cur = cur.parentElement;
+      }
+      return best;
+    }
+
+    /* 右侧让路：右栏只在自己占据网格列（宽度像样）时才算界线；它零宽悬在
+       中间列外侧时不能拿它的 left，否则聊天列会被压成一条缝。 */
+    function chatColumnRight(left, vw) {
+      let right = vw;
+      const panel = document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]');
+      if (panel) {
+        const r = panel.getBoundingClientRect();
+        if (r.width >= 120 && r.left > left + 80 && r.left < vw - 1) right = Math.min(right, Math.round(r.left));
+      }
+      const bar = document.querySelector('[data-rightbar-col]');
+      if (bar) {
+        const r = bar.getBoundingClientRect();
+        if (r.width >= 120 && r.left > left + 80 && r.left < right) right = Math.min(right, Math.round(r.left));
+      }
+      return right;
+    }
+
+    /* 桌面壳把标题栏横条画在 AppFrame 的 padding-top 上；舞台从它下面开始，
+       免得星空被标题栏压掉一截。 */
+    function windowChromeTop() {
+      const overlay = document.querySelector('[data-shell-overlay]');
+      const frame = overlay && overlay.parentElement;
+      if (!frame) return 0;
+      const px = parseFloat(getComputedStyle(frame).paddingTop);
+      return Number.isFinite(px) && px > 0 ? Math.round(px) : 0;
+    }
+
+    /* 原版的 --hk-right-open-p 是 0→1 的连续进度（右栏展开多少、立绘与光环就缩让
+       多少），不是布尔值。这里沿用它的参考宽度公式，保证立绘让位的节奏一致。 */
+    function rightOpenProgress(vw, rightPaneLeft) {
+      if (rightPaneLeft >= vw - 1) return 0;
+      const openW = Math.max(0, vw - rightPaneLeft);
+      const refW = Math.min(460, Math.max(260, vw * 0.22));
+      return Math.round(Math.min(1, openW / refW) * 1000) / 1000;
+    }
+
+    function computeStageBox() {
+      const vw = window.innerWidth || 1920;
+      const vh = window.innerHeight || 1080;
+      const top = windowChromeTop();
+
+      /* 舞台铺满**整个窗口**，不是只铺聊天列。
+         原来的做法是把舞台裁到「左栏右缘 → 右栏左缘」，于是左栏只剩一层实色
+         丝绒渐变、完全没有星空与装饰，右侧立绘也被右栏边界挤走。整窗铺底才和
+         原版的观感一致（丝带、沙漏、睡猫、立绘都落在窗口四角）。左栏能透出
+         星空，靠的是 surfaces.css 里把侧栏填充改成半透明并加 backdrop 模糊。
+         右栏展开时仍通过 --hk-right-open-p 让立绘缩让，节奏与原版一致。 */
+      const left = 0;
+      const right = vw;
+      return {
+        left: left,
+        top: top,
+        width: Math.max(1, right - left),
+        height: Math.max(1, vh - top),
+        progress: rightOpenProgress(vw, chatColumnRight(sidebarRightEdge(vw), vw)),
+      };
+    }
+
+    /* 挂载星空舞台。返回 null 表示「此刻还挂不了」（HTML 尚未建好），
+       调用方必须据此重试，不能当成已挂载。 */
+    function mount() {
+      if (!document.body || !document.head || document.getElementById(STAGE_ID)) return null;
+      const style = document.createElement('style');
+      style.id = 'hakimi-theme-style';
+      style.dataset.plugin = 'dsh-hakimi-theme';
+      style.textContent = THEME_CSS;
+      document.head.append(style);
+
+      const surfaces = document.createElement('style');
+      surfaces.id = 'dsh-hakimi-surfaces';
+      surfaces.dataset.plugin = 'dsh-hakimi-theme';
+      surfaces.textContent = SURFACES_CSS;
+      document.head.append(surfaces);
+
+      const stage = document.createElement('div');
+      stage.id = STAGE_ID;
+      stage.setAttribute('aria-hidden', 'true');
+      stage.innerHTML =
+        '<canvas class="hk-bg-canvas" data-asset="backdrop"></canvas>' +
+        '<canvas class="hk-stars-canvas"></canvas>' +
+        MARKUP.BG_SVG +
+        '<div class="hk-meteor"></div>' +
+        '<div class="hk-props-layer">' +
+        '  <img class="hk-prop hk-ribbon" data-asset="ribbon" alt="" aria-hidden="true">' +
+        '  <div class="hk-pendant-wrap"><div class="hk-pendant-cord"></div><img class="hk-pendant" data-asset="pendant" alt="" aria-hidden="true"></div>' +
+        '  <div class="hk-hourglass-unit">' +
+        '    <div class="hk-hg-thread"></div>' +
+        MARKUP.HG_ANCHOR_SVG +
+        '    <div class="hk-hg-glow"></div>' +
+        MARKUP.HG_RING_SVG +
+        '    <img class="hk-hourglass" data-asset="hourglass" alt="" aria-hidden="true">' +
+        '  </div>' +
+        '  <div class="hk-bl-group">' +
+        '    <img class="hk-cat" data-asset="cat" alt="" aria-hidden="true">' +
+        '    <div class="hk-lantern-wrap"><div class="hk-lantern-glow"></div><img class="hk-lantern" data-asset="lantern" alt="" aria-hidden="true"></div>' +
+        '  </div>' +
+        '  <div class="hk-hero-unit">' +
+        MARKUP.HERO_BACK_SVG +
+        '    <img class="hk-hero" data-asset="hero" alt="" aria-hidden="true">' +
+        MARKUP.HERO_FRONT_SVG +
+        '  </div>' +
+        '</div>' +
+        MARKUP.BOKEH_HTML +
+        '<div class="hk-reading-veil"></div>' +
+        MARKUP.FRAME_SVG;
+      document.body.prepend(stage);
+
+      /* 背景是唯一还需要 canvas 的贴图：它必须铺满舞台且不被裁切。 */
+      const backdrop = stage.querySelector('.hk-bg-canvas');
+      if (backdrop) {
+        const asset = ASSETS.backdrop;
+        if (asset) {
+          backdrop.width = asset.w;
+          backdrop.height = asset.h;
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = function () {
+            const ctx = backdrop.getContext('2d');
+            if (!ctx) return;
+            ctx.clearRect(0, 0, asset.w, asset.h);
+            ctx.drawImage(img, 0, 0, asset.w, asset.h);
+          };
+          img.onerror = function () {
+            console.warn('[dsh-hakimi-theme] 背景贴图解码失败');
+          };
+          img.src = 'data:image/webp;base64,' + asset.b64;
+        }
+      }
+
+      stage.querySelectorAll('img[data-asset]').forEach(function (img) {
+        paintCutout(img, ASSETS[img.getAttribute('data-asset')]);
+      });
+
+      const renderStars = createStarfield(stage.querySelector('.hk-stars-canvas'));
+      const state = { left: -1, width: -1, height: -1, progress: -1 };
+      let reported = false;
+      let lastRender = { w: -1, h: -1 };
+
+      let raf = 0;
+      let timer = 0;
+      let starTimer = 0;
+      /* 星尘重绘很贵（全尺寸离屏 canvas + 2600 颗星 + 菱格纹），只在尺寸稳定
+         之后再画一次；否则拖动窗口时每帧都要重建一遍。 */
+      function schedule() {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          clearTimeout(timer);
+          timer = setTimeout(sync, 60);
+        });
+      }
+
+      function sync() {
+        const box = computeStageBox();
+        if (box.left !== state.left || box.width !== state.width || box.height !== state.height) {
+          stage.style.left = box.left + 'px';
+          stage.style.top = box.top + 'px';
+          stage.style.width = box.width + 'px';
+          stage.style.height = box.height + 'px';
+          state.left = box.left;
+          state.width = box.width;
+          state.height = box.height;
+          clearTimeout(starTimer);
+          starTimer = setTimeout(function () {
+            starTimer = 0;
+            if (lastRender.w === state.width && lastRender.h === state.height) return;
+            lastRender = { w: state.width, h: state.height };
+            renderStars(state.width, state.height);
+          }, 180);
+        }
+        if (box.progress !== state.progress) {
+          state.progress = box.progress;
+          stage.style.setProperty('--hk-right-open-p', String(box.progress));
+        }
+        /* 首次量到的舞台矩形留一份，方便现场核对「立绘是不是被推到视口外」。 */
+        if (!reported) {
+          reported = true;
+          window.__dshHakimiTheme = { stage: box, viewport: { w: window.innerWidth, h: window.innerHeight } };
+          console.log('[dsh-hakimi-theme] 舞台矩形', box);
+        }
+      }
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+      if (observer) {
+        observer.observe(document.documentElement);
+        const sideEl = document.querySelector('[data-slot="sidebar"]');
+        if (sideEl) observer.observe(sideEl);
+        const barEl = document.querySelector('[data-rightbar-col]');
+        if (barEl) observer.observe(barEl);
+      }
+
+      /* 只盯真正会改变聊天列宽度的那两个属性；类名/内联样式每帧都在变，
+         挂在整棵子树上会白白唤醒观察器。宽度变化由 ResizeObserver 负责。
+         childList 仍然要留着（切换会话、打开面板都会换节点），但不能续期去抖，
+         否则流式输出期间每秒几十次变更会让 sync 永远等不到静默期。 */
+      const mutations = new MutationObserver(function (records) {
+        for (const rec of records) {
+          if (rec.target && OWN_IDS.has(rec.target.id)) continue;
+          if (raf) return;
+          schedule();
+          return;
+        }
+      });
+      mutations.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-sidebar-right-open', 'data-sidebar-collapsed'],
+      });
+      window.addEventListener('resize', schedule, { passive: true });
+
+      sync();
+
+      return function dispose() {
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        clearTimeout(starTimer);
+        if (observer) observer.disconnect();
+        mutations.disconnect();
+        window.removeEventListener('resize', schedule);
+        const current = document.getElementById(STAGE_ID);
+        if (current) current.remove();
+        const themeTag = document.getElementById('hakimi-theme-style');
+        if (themeTag) themeTag.remove();
+        const surfacesTag = document.getElementById('dsh-hakimi-surfaces');
+        if (surfacesTag) surfacesTag.remove();
+        if (window.__dshHakimiTheme) delete window.__dshHakimiTheme;
+      };
+    }
+
+    /* ---------------- 侧栏底部开关（原来的 ✦ 药丸） ---------------- */
+
+    /* 可访问名保持恒定：「星轨皮肤」。状态交给 aria-checked —— 让 toggle 的
+       名字随状态换词（曾写成「星轨皮肤 / 原版」）会让读屏把状态和动作混在一起。 */
+    function SidebarToggle(props) {
+      const [on, setOn] = React.useState(isEnabled());
+      React.useEffect(function () {
+        const listener = function () { setOn(isEnabled()); };
+        window.addEventListener(CHANGE_EVENT, listener);
+        window.addEventListener('storage', listener);
+        return function () {
+          window.removeEventListener(CHANGE_EVENT, listener);
+          window.removeEventListener('storage', listener);
+        };
+      }, []);
+      /* 只有宿主明确说 wide === true 才出文字；未知 props 一律按窄栏处理，
+         否则 56px 轨道里会硬塞进「✦ 星轨皮肤」并且 nowrap 溢出。 */
+      const wide = Boolean(props && props.wide === true);
+      const label = '星轨皮肤';
+      return h('button', {
+        type: 'button',
+        className: 'dsh-hakimi-toggle',
+        'data-hakimi-toggle': '',
+        'data-compact': wide ? undefined : '1',
+        role: 'switch',
+        'aria-checked': on,
+        'aria-label': label,
+        title: (on ? '关闭' : '开启') + label,
+        onClick: function () { toggleRef.current(); },
+      }, wide ? (on ? '✦ ' + label : '✧ ' + label) : (on ? '✦' : '✧'));
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        let disposeStage = null;
+        let fadeTimer = 0;
+        let pendingMount = 0;
+
+        /* 关掉时的淡出：原版样式表给了 0.32s 的 opacity 过渡，但直接 remove
+           会把它整段跳过（先摘 class 再移除元素）。这里等过渡走完再卸。 */
+        function stopStage(immediate) {
+          if (pendingMount) {
+            clearTimeout(pendingMount);
+            pendingMount = 0;
+          }
+          if (!disposeStage) return;
+          if (immediate) {
+            const dispose = disposeStage;
+            disposeStage = null;
+            clearTimeout(fadeTimer);
+            dispose();
+            return;
+          }
+          clearTimeout(fadeTimer);
+          fadeTimer = setTimeout(function () {
+            fadeTimer = 0;
+            const dispose = disposeStage;
+            disposeStage = null;
+            if (dispose) dispose();
+          }, 340);
+        }
+
+        function startStage() {
+          if (disposeStage) return;
+          clearTimeout(fadeTimer);
+          fadeTimer = 0;
+          const dispose = mount();
+          if (dispose !== null) {
+            disposeStage = dispose;
+            return;
+          }
+          /* HTML 还没建好：等一会儿再看。旧的空函数兜底会把「已挂载」记成成功，
+             从此不再重试，于是状态是开、界面却没有星空，只能手动关一次再开。 */
+          if (pendingMount) return;
+          let attempts = 0;
+          const retry = function () {
+            pendingMount = 0;
+            if (!isEnabled()) return;
+            if (document.body && document.head) {
+              const next = mount();
+              if (next !== null) {
+                disposeStage = next;
+                return;
+              }
+            }
+            attempts += 1;
+            if (attempts > 120) return;
+            pendingMount = setTimeout(retry, 50);
+          };
+          pendingMount = setTimeout(retry, 50);
+        }
+
+        function applyState(on) {
+          applyEnabledFlag(on);
+          if (on) startStage();
+          else stopStage(false);
+        }
+
+        function toggle() {
+          const next = !isEnabled();
+          try {
+            window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+          } catch (e) { /* 隐私模式忽略 */ }
+          if (next) {
+            startStage();
+            /* 先挂舞台再上色：贴图解码与首帧星尘落在同一帧里，配色不会先跳。 */
+            applyEnabledFlag(true);
+          } else {
+            /* 先淡出（摘掉控制显隐的 class），等过渡结束再摘令牌与 body 属性。 */
+            document.documentElement.classList.remove('hakimi-theme-on');
+            clearTimeout(fadeTimer);
+            fadeTimer = setTimeout(function () {
+              fadeTimer = 0;
+              if (isEnabled()) return;
+              applyEnabledFlag(false);
+              stopStage(true);
+            }, 340);
+          }
+          window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+        }
+
+        toggleRef.current = toggle;
+
+        /* 开关样式常驻：它不随舞台生死，否则关掉皮肤后按钮会退回裸 button。 */
+        ctx.effect(function () {
+          let tag = document.getElementById(TOGGLE_STYLE_ID);
+          if (!tag) {
+            tag = document.createElement('style');
+            tag.id = TOGGLE_STYLE_ID;
+            tag.dataset.plugin = 'dsh-hakimi-theme';
+            tag.textContent = TOGGLE_CSS;
+            document.head.append(tag);
+          }
+          return function () {
+            const current = document.getElementById(TOGGLE_STYLE_ID);
+            if (current) current.remove();
+          };
+        }, 'dsh-hakimi-theme: 开关样式');
+
+        applyState(isEnabled());
+
+        ctx.effect(function () {
+          return function () {
+            toggleRef.current = function () {};
+            clearTimeout(fadeTimer);
+            fadeTimer = 0;
+            if (pendingMount) {
+              clearTimeout(pendingMount);
+              pendingMount = 0;
+            }
+            stopStage(true);
+            applyEnabledFlag(false);
+          };
+        }, 'dsh-hakimi-theme: 星空舞台生命周期');
+
+        const slots = ctx.get('slots');
+        if (slots !== undefined) {
+          ctx.effect(function () {
+            return slots.inject('sidebar.footer.action', function () {
+              return slots.register(
+                { name: 'sidebar.footer.action', id: 'hakimi-theme', order: 10, label: '星轨皮肤' },
+                SidebarToggle,
+              );
+            });
+          }, 'dsh-hakimi-theme: 侧栏开关');
+        }
+      },
+    };
+  },
+});

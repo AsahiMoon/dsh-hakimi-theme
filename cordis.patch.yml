@@ -1,0 +1,5 @@
+# 哈基米星轨动态皮肤：Host 半边只有一条挂载行，渲染全部在浏览器侧（client.js）。
+# 纯 insert(row) 可热挂载，无需重启。
+- insert:
+    - id: hakimi-theme
+      name: 'dsh-hakimi-theme'
