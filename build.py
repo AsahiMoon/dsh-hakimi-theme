@@ -24,8 +24,29 @@ ASSETS_DIR = ROOT / "assets"
 THEME_CSS = (SRC / "theme.css.txt").read_text(encoding="utf-8")
 SURFACES_CSS = (SRC / "surfaces.css").read_text(encoding="utf-8")
 TOGGLE_CSS = (SRC / "toggle.css").read_text(encoding="utf-8")
+PERF_CSS = (SRC / "perf.css").read_text(encoding="utf-8")
 MARKUP = json.loads((SRC / "markup.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((ASSETS_DIR / "manifest.json").read_text(encoding="utf-8"))
+
+
+def strip_smil(markup: dict) -> dict:
+    """剥掉 SVG 里的 SMIL 动画。
+
+    <animateMotion> 由浏览器主线程逐帧推进，且每个都是一次独立的合成提交；
+    本插件有 5 处（星图 2 + 立绘光环 3），是渲染进程 CPU 的主要来源之一。
+    被它带动的小圆点/星标会在原地静止，观感影响很小（它们本来只是缓慢巡游的
+    行星与卫星）。上游源文件不动，只在构建产物里去。"""
+    import re
+    pattern = re.compile(r"<animateMotion\b[^>]*?/>", re.S)
+    out = {}
+    removed = 0
+    for key, value in markup.items():
+        cleaned, n = pattern.subn("", value)
+        removed += n
+        out[key] = cleaned
+    print(f"已剥离 SMIL animateMotion：{removed} 处")
+    return out
+
 
 
 def load_assets() -> dict:
@@ -45,6 +66,7 @@ def load_assets() -> dict:
 
 def main() -> None:
     assets = load_assets()
+    markup = strip_smil(MARKUP)
     template = (SRC / "client.template.js").read_text(encoding="utf-8")
 
     def js_json(value: object) -> str:
@@ -55,11 +77,12 @@ def main() -> None:
     out = template
     out = out.replace("__THEME_CSS__", js_json(THEME_CSS))
     out = out.replace("__SURFACES_CSS__", js_json(SURFACES_CSS))
+    out = out.replace("__PERF_CSS__", js_json(PERF_CSS))
     out = out.replace("__TOGGLE_CSS__", js_json(TOGGLE_CSS))
-    out = out.replace("__MARKUP__", js_json(MARKUP))
+    out = out.replace("__MARKUP__", js_json(markup))
     out = out.replace("__ASSETS__", js_json(assets))
 
-    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__TOGGLE_CSS__", "__MARKUP__", "__ASSETS__"):
+    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__PERF_CSS__", "__TOGGLE_CSS__", "__MARKUP__", "__ASSETS__"):
         if placeholder in out:
             raise RuntimeError(f"占位符未替换：{placeholder}")
 

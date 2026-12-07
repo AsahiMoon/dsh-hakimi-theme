@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
     /* 构建期注入（build.py） */
     const THEME_CSS = __THEME_CSS__;
     const SURFACES_CSS = __SURFACES_CSS__;
+    const PERF_CSS = __PERF_CSS__;
     const TOGGLE_CSS = __TOGGLE_CSS__;
     const MARKUP = __MARKUP__;
     const ASSETS = __ASSETS__;
@@ -397,6 +398,13 @@ window.__ModuleLoader__.load({
       surfaces.textContent = SURFACES_CSS;
       document.head.append(surfaces);
 
+      /* 性能层最后注入，用来覆盖原版昂贵的写法（详见 src/perf.css）。 */
+      const perf = document.createElement('style');
+      perf.id = 'dsh-hakimi-perf';
+      perf.dataset.plugin = 'dsh-hakimi-theme';
+      perf.textContent = PERF_CSS;
+      document.head.append(perf);
+
       const stage = document.createElement('div');
       stage.id = STAGE_ID;
       stage.setAttribute('aria-hidden', 'true');
@@ -570,6 +578,8 @@ window.__ModuleLoader__.load({
         if (themeTag) themeTag.remove();
         const surfacesTag = document.getElementById('dsh-hakimi-surfaces');
         if (surfacesTag) surfacesTag.remove();
+        const perfTag = document.getElementById('dsh-hakimi-perf');
+        if (perfTag) perfTag.remove();
         if (window.__dshHakimiTheme) delete window.__dshHakimiTheme;
       };
     }
