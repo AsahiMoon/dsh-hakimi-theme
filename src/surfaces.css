@@ -63,6 +63,42 @@ html.hakimi-theme-on [data-hk-app-root="1"] {
   z-index: 2;
 }
 
+/* ---- 立绘不遮挡正文 ----
+ * 舞台铺满整窗后，原版把立绘贴在窗口右缘（right: -0.6cqw）。但 DSH 的正文列是
+ * **居中**的，宽度 clamp(680px, 聊天列×0.64, 920px)；窗口不宽或正文列很宽时，
+ * 窗口右缘那块空白带比立绘窄，立绘就压到文字上了。
+ *
+ * 客户端每次量出正文右边界，写成舞台上的 --hk-right-gutter（正文右侧到窗口
+ * 右缘的空白宽度）。这里让立绘的盒宽同时受它约束：
+ *   宽 ≤ 管线空白带 − 呼吸空间，且不超过原版高度上限换算出的宽度。
+ * 立绘保持右下角锚定与 714:828 比例，缩小时只是等比变小，不会变形。
+ * 空白带窄于 180px 时直接隐藏：再缩也只是一团看不清的色块，不如让位给内容。
+ *
+ * 只覆盖尺寸，不改原版的动画与滤镜（transform/filter 作用在 hero-unit 上，
+ * 不影响这里的核算）。 */
+#hakimi-theme-stage .hk-hero-unit {
+  /* 原版是「height + aspect-ratio」定尺寸（没有 width），所以只加 width 会打架：
+     height 仍然占上风。真正能夹住它的是 max-width —— 浏览器会把 height 与
+     aspect-ratio 算出的宽度与 max-width 取小，并**按比例缩小高度**，立绘保持
+     714:828 不变形。
+     --hk-hero-max-width 由客户端按「正文右侧空白带 − 呼吸空间」写入；没有这个
+     变量时退回原版行为（none）。 */
+  max-width: var(--hk-hero-max-width, none);
+}
+
+#hakimi-theme-stage .hk-hero-unit[data-hk-hero-hidden="1"] {
+  display: none;
+}
+
+/* ---- 护眼暗带跟随真实正文列 ----
+ * 原版把暗带写死 min(850px, 66cqw) 并居中。DSH 的正文列是居中但宽度由宿主
+ * 计算（clamp(680px, 聊天列×0.64, 920px)），写死就对不齐：正文比暗带宽时两侧
+ * 露出星尘，比暗带窄时暗带白白压掉护眼边缘。这里改用实测的正文列宽度，
+ * 再左右各放一点羽化余量。 */
+#hakimi-theme-stage .hk-reading-veil {
+  width: min(calc(var(--hk-text-width, 850px) + 72px), 100%);
+}
+
 /* 背景画布是唯一仍用 canvas 的贴图，保持原版铺满不裁切的口径。 */
 
 /* ---- 设计令牌：深星空靛蓝 + 香槟金 ----

@@ -316,6 +316,34 @@ window.__ModuleLoader__.load({
       return Number.isFinite(px) && px > 0 ? Math.round(px) : 0;
     }
 
+    /* 聊天正文列的左边界与宽度。
+     * 宿主的正文不是「占满聊天列」，而是居中、宽度
+     *   clamp(680px, 聊天列宽 × 0.64, 920px)
+     * （ConversationRoot：--dsh-chat-content-width）。立绘如果只贴着窗口右缘，
+     * 窄窗口或大正文列时必然压到文字上 —— 所以要把正文列量出来，让护眼带与
+     * 立绘都以它为基准。
+     * 优先读宿主自己发布的 --dsh-chat-content-width（它才是正文真实的渲染宽度），
+     * 读不到再退回 0.64 比例。 */
+    function chatTextColumn(chatLeft, chatRight) {
+      let width = 0;
+      const anchor = document.querySelector('[data-conversation-content]')
+        || document.querySelector('[data-slot="main.conversation"]');
+      if (anchor) {
+        const raw = getComputedStyle(anchor).getPropertyValue('--dsh-chat-content-width').trim();
+        const px = parseFloat(raw);
+        if (Number.isFinite(px) && px > 0) width = px;
+      }
+      const columnWidth = Math.max(0, chatRight - chatLeft);
+      if (width <= 0 && columnWidth > 0) {
+        width = Math.min(920, Math.max(680, columnWidth * 0.64));
+      }
+      width = Math.min(width, columnWidth);
+      /* 正文列在聊天列里居中 */
+      const center = chatLeft + columnWidth / 2;
+      const left = Math.round(center - width / 2);
+      return { left: left, right: Math.round(left + width), width: Math.round(width) };
+    }
+
     /* 原版的 --hk-right-open-p 是 0→1 的连续进度（右栏展开多少、立绘与光环就缩让
        多少），不是布尔值。这里沿用它的参考宽度公式，保证立绘让位的节奏一致。 */
     function rightOpenProgress(vw, rightPaneLeft) {
@@ -330,12 +358,14 @@ window.__ModuleLoader__.load({
       const vh = window.innerHeight || 1080;
       const top = windowChromeTop();
 
-      /* 舞台铺满**整个窗口**，不是只铺聊天列。
-         原来的做法是把舞台裁到「左栏右缘 → 右栏左缘」，于是左栏只剩一层实色
-         丝绒渐变、完全没有星空与装饰，右侧立绘也被右栏边界挤走。整窗铺底才和
-         原版的观感一致（丝带、沙漏、睡猫、立绘都落在窗口四角）。左栏能透出
-         星空，靠的是 surfaces.css 里把侧栏填充改成半透明并加 backdrop 模糊。
-         右栏展开时仍通过 --hk-right-open-p 让立绘缩让，节奏与原版一致。 */
+      /* 舞台铺满**整个窗口**，不是只铺聊天列——丝带、沙漏、睡猫、立绘本来就该
+         落在窗口四角，左栏靠半透明渐变透出星空。
+         但立绘不能压在正文上，所以要把「正文列右边界」一并算出来交给 CSS：
+         立绘的可用宽度 = max(0, 正文列右侧 → 窗口右缘) 的那条空白带。 */
+      const chatLeft = sidebarRightEdge(vw);
+      const chatRight = chatColumnRight(chatLeft, vw);
+      const text = chatTextColumn(chatLeft, chatRight);
+
       const left = 0;
       const right = vw;
       return {
@@ -343,7 +373,11 @@ window.__ModuleLoader__.load({
         top: top,
         width: Math.max(1, right - left),
         height: Math.max(1, vh - top),
-        progress: rightOpenProgress(vw, chatColumnRight(sidebarRightEdge(vw), vw)),
+        progress: rightOpenProgress(vw, chatRight),
+        /* 正文列（相对舞台左缘的坐标，舞台左缘恒为 0） */
+        textLeft: text.left,
+        textRight: text.right,
+        textWidth: text.width,
       };
     }
 
@@ -463,7 +497,29 @@ window.__ModuleLoader__.load({
           state.progress = box.progress;
           stage.style.setProperty('--hk-right-open-p', String(box.progress));
         }
-        /* 首次量到的舞台矩形留一份，方便现场核对「立绘是不是被推到视口外」。 */
+
+        /* 把正文列交给 CSS。立绘与护眼带都以它为准，而不是以窗口为准，
+           这样立绘只占正文右侧的空白带，不会压到文字。 */
+        stage.style.setProperty('--hk-text-left', box.textLeft + 'px');
+        stage.style.setProperty('--hk-text-right', box.textRight + 'px');
+        stage.style.setProperty('--hk-text-width', box.textWidth + 'px');
+        /* 正文右侧的空白带有多宽：立绘最多占这么多（再留一点呼吸空间）。
+           立绘盒靠原版的 height + aspect-ratio 定尺寸，所以只能用 max-width
+           去夹；浏览器会按比例缩高度，714:828 不变形。 */
+        const gutter = Math.max(0, box.width - box.textRight);
+        const heroMaxWidth = Math.max(0, gutter - 16);
+        stage.style.setProperty('--hk-right-gutter', gutter + 'px');
+        stage.style.setProperty('--hk-hero-max-width', heroMaxWidth + 'px');
+        /* 空白带窄到放不下立绘时直接收起：缩成一小团色块反而更碍眼，让位给正文。 */
+        const heroUnit = stage.querySelector('.hk-hero-unit');
+        if (heroUnit) {
+          if (gutter < 180) heroUnit.setAttribute('data-hk-hero-hidden', '1');
+          else heroUnit.removeAttribute('data-hk-hero-hidden');
+        }
+        /* 正文左侧的空白带：护眼带往左的最远可达点。 */
+        stage.style.setProperty('--hk-left-gutter', Math.max(0, box.textLeft) + 'px');
+
+        /* 首次量到的舞台矩形留一份，方便现场核对。 */
         if (!reported) {
           reported = true;
           window.__dshHakimiTheme = { stage: box, viewport: { w: window.innerWidth, h: window.innerHeight } };
