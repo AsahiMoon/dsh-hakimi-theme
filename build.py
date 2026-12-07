@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,24 +30,27 @@ MARKUP = json.loads((SRC / "markup.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((ASSETS_DIR / "manifest.json").read_text(encoding="utf-8"))
 
 
-def strip_smil(markup: dict) -> dict:
-    """剥掉 SVG 里的 SMIL 动画。
+def split_smil(markup: dict):
+    """把 SVG 里的 SMIL 动画拆出来，供「全动效」档按需插回。
 
     <animateMotion> 由浏览器主线程逐帧推进，且每个都是一次独立的合成提交；
     本插件有 5 处（星图 2 + 立绘光环 3），是渲染进程 CPU 的主要来源之一。
-    被它带动的小圆点/星标会在原地静止，观感影响很小（它们本来只是缓慢巡游的
-    行星与卫星）。上游源文件不动，只在构建产物里去。"""
-    import re
+    默认档（normal）不插回；用户在全强度档里再装回去。
+    返回 (清理后的 markup, 恢复表)。恢复表按「所属舞台子树 → 片段列表」组织，
+    客户端往对应子树末尾 append 即可复原 —— animateMotion 是 SVG 动画子元素，
+    插在同级末尾浏览器都能认。"""
     pattern = re.compile(r"<animateMotion\b[^>]*?/>", re.S)
-    out = {}
-    removed = 0
+    cleaned = {}
+    restore = {}
+    total = 0
     for key, value in markup.items():
-        cleaned, n = pattern.subn("", value)
-        removed += n
-        out[key] = cleaned
-    print(f"已剥离 SMIL animateMotion：{removed} 处")
-    return out
-
+        snippets = pattern.findall(value)
+        if snippets:
+            restore[key] = snippets
+            total += len(snippets)
+        cleaned[key] = pattern.sub("", value)
+    print(f"已拆出 SMIL animateMotion：{total} 处（全动效档可插回）")
+    return cleaned, restore
 
 
 def load_assets() -> dict:
@@ -66,7 +70,7 @@ def load_assets() -> dict:
 
 def main() -> None:
     assets = load_assets()
-    markup = strip_smil(MARKUP)
+    markup, smil = split_smil(MARKUP)
     template = (SRC / "client.template.js").read_text(encoding="utf-8")
 
     def js_json(value: object) -> str:
@@ -80,9 +84,10 @@ def main() -> None:
     out = out.replace("__PERF_CSS__", js_json(PERF_CSS))
     out = out.replace("__TOGGLE_CSS__", js_json(TOGGLE_CSS))
     out = out.replace("__MARKUP__", js_json(markup))
+    out = out.replace("__SMIL__", js_json(smil))
     out = out.replace("__ASSETS__", js_json(assets))
 
-    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__PERF_CSS__", "__TOGGLE_CSS__", "__MARKUP__", "__ASSETS__"):
+    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__PERF_CSS__", "__TOGGLE_CSS__", "__MARKUP__", "__SMIL__", "__ASSETS__"):
         if placeholder in out:
             raise RuntimeError(f"占位符未替换：{placeholder}")
 

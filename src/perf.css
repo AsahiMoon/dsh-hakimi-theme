@@ -1,138 +1,116 @@
-/* 性能层：在**不改变原版观感**的前提下削掉每帧的重复开销。
+/* 动效分级层。
  *
- * 本文件晚于 theme.css.txt 与 surfaces.css 注入，用来覆盖原版的几处昂贵写法。
- * 每一项都对应一个实测的合成/重绘来源：
+ * 原版把十几条无限动画一起挂上，其中不少是「慢到看不出来、却持续烧 GPU」的
+ * （260s 的星图自转、6.8s 的立绘浮动、散景漂移……）。实测见 README 的性能一节。
  *
- *   1. SVG <animateMotion>（5 处）：SMIL 动画走主线程，且会持续提交合成帧。
- *   2. 带 filter: drop-shadow 的贴图又挂了 transform 动画：每帧都要重算模糊。
- *   3. 星图/占星表/棱镜环的长期旋转（260s/170s/115s/95s）：静止观感几乎为零，
- *      但每帧都要重新合成 300+ 个 SVG 元素。
- *   4. 舞台整体 opacity 过渡结束后仍留着，形成常驻合成层。
+ * 这里把动效切成三档，由客户端在 <html> 上写 data-hk-motion：
  *
- * 原则：动效保留「会被人注意到」的部分（挂坠轻摆、睡猫呼吸、提灯暖光、
- * 立绘浮动、流星、沙漏浮动），把「肉眼几乎看不出、却持续烧 GPU」的部分降级。
+ *   full    全强度 —— 原版观感，所有动画开启
+ *   normal  均衡（默认）—— 关掉看不出来的长期自转与整层重绘的位移，
+ *           保留光环呼吸、提灯暖光、流星、星尘闪烁这类便宜且明显的
+ *   off     关闭 —— 全部静止
+ *
+ * 选择存 localStorage；切档只改一个属性，不需要重建舞台。
+ *
+ * ⚠️ 这里只覆盖 animation / will-change / filter 这类「计算开销」属性，
+ * 不碰尺寸、定位与层级 —— 那些在 surfaces.css 里，改动会牵扯正文列布局。
  */
 
-/* ---- 1. 去掉贴图上的 drop-shadow ----
- * 6 张贴图都带 drop-shadow，且其中 5 张还挂着 transform 动画。drop-shadow
- * 无法缓存位图，动画每帧都要重新做一次高斯模糊 —— 这是 GPU 的主要来源。
- * 改用等价的柔和径向光晕（预渲染成静态渐变，不参与逐帧计算），
- * 观感差别只在贴近看时能察觉。 */
-#hakimi-theme-stage .hk-ribbon,
-#hakimi-theme-stage .hk-pendant,
-#hakimi-theme-stage .hk-hourglass,
-#hakimi-theme-stage .hk-cat,
-#hakimi-theme-stage .hk-lantern {
+/* ---- full：完全恢复原版 ----
+ * 原版样式表本来就在，full 档不需要额外规则 —— 只要不被 normal/off 的选择器
+ * 命中即可。下面这条只做「显式确认」，用原样重述而不是改 animation-duration：
+ * animation-duration 覆盖简写会产生「时长变了、名字丢了」的错配。 */
+html[data-hk-motion="full"] #hakimi-theme-stage {
+  /* 占位：full 档不覆盖任何动画属性，原版简写原样生效。 */
+}
+
+/* ---- normal：保留「看得见」的动效，砍掉「看不出来」的 ----
+ * 关掉的：星图/内环/沙漏环/立绘光环的长期自转、轨道虚线流动、
+ *         立绘浮动、沙漏浮动、挂坠摆动、睡猫呼吸、前景散景漂移。
+ * 保留的：光环呼吸（只改 opacity）、提灯暖光、流星、星尘闪烁、行星微光。 */
+
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-spin-cw-ultra,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-spin-ccw-slow,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-spin-cw-mid,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-spin-ccw,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-orbit-dash,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-orbit-sway,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-planet-bob,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hero-unit,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hourglass,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-pendant-wrap,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-cat,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-bokeh {
+  animation: none !important;
+}
+
+/* 收回常驻合成层：will-change 让这些元素永久留在独立图层里。 */
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hero-unit,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hourglass,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-cat,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-bokeh,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-bg-canvas,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-pendant-wrap,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-lantern-glow,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hg-glow {
+  will-change: auto;
+}
+
+/* drop-shadow 无法缓存位图：挂在这些会动的元素上时每帧都要重做高斯模糊。
+ * normal 档换成更轻的一层，观感差别只在贴近看时能察觉。 */
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-ribbon,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-pendant,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hourglass,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-cat,
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-lantern {
   filter: drop-shadow(0 0 6px rgba(146, 144, 236, 0.18));
 }
 
-/* 立绘是最大的一张图（714×828），drop-shadow + saturate + contrast 每帧全图重算，
-   代价最高。压低到只保留轻微饱和度，去掉逐帧模糊。 */
-#hakimi-theme-stage .hk-hero {
+/* 立绘是最大的一张图（714×828），drop-shadow + saturate + contrast 每帧全图重算。 */
+html[data-hk-motion="normal"] #hakimi-theme-stage .hk-hero {
   filter: saturate(1.06);
 }
 
-/* ---- 2. 收敛长期旋转的动画 ----
- * 星图（260s 转一圈）、内环（170s）、沙漏环（95s）、立绘光环（115s）这类
- * 「慢到看不出来」的旋转，是常驻的合成负担。改为静态定位：形状、刻度、
- * 星座连线的观感完全一致，只是不再缓慢自转。 */
-#hakimi-theme-stage .hk-spin-cw-ultra,
-#hakimi-theme-stage .hk-spin-ccw-slow,
-#hakimi-theme-stage .hk-spin-cw-mid,
-#hakimi-theme-stage .hk-spin-ccw {
+/* ---- off：全静止 ---- */
+html[data-hk-motion="off"] #hakimi-theme-stage *,
+html[data-hk-motion="off"] #hakimi-theme-stage *::before,
+html[data-hk-motion="off"] #hakimi-theme-stage *::after {
   animation: none !important;
+  transition: none !important;
   will-change: auto !important;
 }
 
-/* 轨道虚线流动（15s 一轮）同理：静止后视觉上仍是虚线轨道。 */
-#hakimi-theme-stage .hk-orbit-dash {
-  animation: none !important;
+/* 静止时也不留逐帧模糊。 */
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-ribbon,
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-pendant,
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-hourglass,
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-cat,
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-lantern {
+  filter: drop-shadow(0 0 6px rgba(146, 144, 236, 0.18));
 }
 
-/* 光环呼吸与轨道脉动只改 opacity，代价低，但 3 个元素叠加仍有意义。
-   保留（它们是「活着的星空」的主要观感）。 */
-
-/* ---- 3. 星尘闪烁：只保留少量 ----
- * 原版有 7 颗 SVG 四角星 + 刻度星每颗都挂 hk-twinkle，各自独立动画。
- * 合并成一个统一的慢呼吸，减少独立的合成动画对象。 */
-#hakimi-theme-stage .hk-twinkle {
-  animation-duration: 6.4s;
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-hero {
+  filter: saturate(1.06);
 }
 
-/* ---- 4. 背景画布不参与合成提升 ----
- * hk-bg-canvas 铺满整屏且是静态位图，不需要 will-change / transform。 */
-#hakimi-theme-stage .hk-bg-canvas {
-  will-change: auto;
+/* 散景光斑本来就是靠模糊出效果，静态时把它去掉（纯装饰，且静止的模糊圆盘
+   看着像脏点）。 */
+html[data-hk-motion="off"] #hakimi-theme-stage .hk-bokeh-layer {
+  display: none;
 }
 
-/* 沙漏/挂坠/睡猫的 will-change: transform 只在动画期间有意义；浏览器已经能
-   自己判断，显式声明会让它们常驻独立图层。这里收回。 */
-#hakimi-theme-stage .hk-pendant-wrap,
-#hakimi-theme-stage .hk-cat,
-#hakimi-theme-stage .hk-hourglass,
-#hakimi-theme-stage .hk-lantern-glow,
-#hakimi-theme-stage .hk-hg-glow {
-  will-change: auto;
+/* 舞台的显隐过渡也一并去掉，避免切换时闪一下。 */
+html[data-hk-motion="off"] #hakimi-theme-stage {
+  transition: none !important;
 }
 
-/* ---- 5. 尊重系统的减弱动效偏好 ----
- * 原版已有一条 prefers-reduced-motion 规则，这里是它的补充：把本层降级的
- * 元素也纳入，避免两套规则打架。 */
+/* ---- 系统层面的减弱动效偏好优先于设置 ----
+ * 用户本体设置里要求减弱动效时，无论插件选的是哪档都静止。 */
 @media (prefers-reduced-motion: reduce) {
-  #hakimi-theme-stage .hk-twinkle,
-  #hakimi-theme-stage .hk-bokeh,
-  #hakimi-theme-stage .hk-meteor {
+  #hakimi-theme-stage *,
+  #hakimi-theme-stage *::before,
+  #hakimi-theme-stage *::after {
     animation: none !important;
+    transition: none !important;
   }
-}
-
-
-/* ---- 6. 立绘浮动不再提升为独立合成层 ----
- * .hk-hero-unit 挂着 hk-hero-float（6.8s 上下 6px）并且 will-change: transform。
- * 它内部是一张 714×828 的大图 + 两层 SVG 光环（约 168 个元素），一旦成为
- * 独立合成层，浏览器每帧都要为这一整块重新提交纹理 —— 这是渲染进程剩下
- * 的主要开销。浮动的观感只靠 6px 位移，代价与收益不匹配，改为静态定位；
- * 光环呼吸（只改 opacity）保留，它便宜且是「活着的星图」的主要观感。 */
-#hakimi-theme-stage .hk-hero-unit {
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* 沙漏浮动的位移同样带来整层重绘；保留它的呼吸光晕即可。 */
-#hakimi-theme-stage .hk-hourglass {
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* 挂坠轻摆动的是整张位图（含 drop-shadow 光晕），同理降级。 */
-#hakimi-theme-stage .hk-pendant-wrap {
-  animation: none !important;
-}
-
-/* 睡猫呼吸是 ±2% 的 scale，几乎看不出来，但每帧都在缩放一张位图。 */
-#hakimi-theme-stage .hk-cat {
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* 前景散景光斑：5 个模糊圆各自漂移，模糊 + transform 每帧重算。 */
-#hakimi-theme-stage .hk-bokeh {
-  animation: none !important;
-  will-change: auto !important;
-}
-
-
-/* ---- 7. 星尘闪烁收敛为静态 ----
- * 原版那 7 颗 SVG 四角星各自跑一条 hk-twinkle（透明度呼吸）。数量不多，但它们
- * 分散在整张 1600×1000 的星图 SVG 里，任一元素变透明度都可能触发整张 SVG 的
- * 重绘。改成静态高亮，肉眼几乎无差别（本来幅度就只有 0.66→1.0）。
- * 需要「活着的星空」时把下面三条删掉即可恢复。 */
-#hakimi-theme-stage .hk-twinkle {
-  animation: none !important;
-}
-#hakimi-theme-stage .hk-planet-bob {
-  animation: none !important;
-}
-#hakimi-theme-stage .hk-orbit-sway {
-  animation: none !important;
 }

@@ -54,3 +54,77 @@
   width: 28px;
   min-width: 28px;
 }
+
+/* ---- 设置页：动效档位 ----
+ * 只引用宿主的设计令牌，深浅两种主题下都可读；三档做成整块的单选卡，
+ * 让「均衡」与「全动效」的性能差别在文案里就能看明白。 */
+.hk-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.hk-settings-title {
+  margin: 0;
+  font: var(--dsw-font-m-18);
+  color: var(--dsw-alias-label-primary);
+}
+
+.hk-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hk-settings-label {
+  font: var(--dsw-font-xs-13);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.hk-motion-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.hk-motion-option:hover {
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.hk-motion-option:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.hk-motion-option.is-active {
+  border-color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
+}
+
+.hk-motion-name {
+  font: var(--dsw-font-s-strong-14);
+}
+
+.hk-motion-hint {
+  font: var(--dsw-font-xs-13);
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.hk-settings-note {
+  margin: 0;
+  font: var(--dsw-font-xs-13);
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+}

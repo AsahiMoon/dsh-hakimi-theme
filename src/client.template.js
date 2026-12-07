@@ -24,13 +24,28 @@ window.__ModuleLoader__.load({
     const PERF_CSS = __PERF_CSS__;
     const TOGGLE_CSS = __TOGGLE_CSS__;
     const MARKUP = __MARKUP__;
+    /* 构建期拆出的 SMIL 片段：{ 舞台子树键: [片段…] }，全动效档插回。 */
+    const SMIL_SNIPPETS = __SMIL__;
     const ASSETS = __ASSETS__;
 
     const STAGE_ID = 'hakimi-theme-stage';
     const TOGGLE_STYLE_ID = 'dsh-hakimi-toggle-style';
     const STORAGE_KEY = 'dsh_hakimi_star_orbit_theme_v1';
+    const MOTION_KEY = 'dsh_hakimi_star_orbit_motion_v1';
     const CHANGE_EVENT = 'dsh-hakimi-theme-change';
+    const MOTION_EVENT = 'dsh-hakimi-theme-motion';
     const OWN_IDS = new Set([STAGE_ID]);
+
+    /* 动效档位：full = 原版全强度，normal = 均衡（默认），off = 全静止。 */
+    const MOTION_MODES = ['full', 'normal', 'off'];
+    const MOTION_LABELS = { full: '全动效', normal: '均衡', off: '关闭' };
+
+    /* 每个 SMIL 来源子树对应的舞台承载元素。 */
+    const SMIL_HOSTS = {
+      BG_SVG: '.hk-svg-bg',
+      HERO_BACK_SVG: '.hk-hero-unit .hk-halo-back',
+      HERO_FRONT_SVG: '.hk-hero-unit .hk-halo-front',
+    };
 
     /* 稳定的开关回调引用：组件必须是稳定函数类型，否则每次 slot 重渲染都会
        unmount/remount 整颗按钮（宿主实测 20+ 次/秒）。 */
@@ -42,6 +57,30 @@ window.__ModuleLoader__.load({
       } catch (e) {
         return true;
       }
+    }
+
+    /* 动效档位。存量用户没有这个键，按 normal 走（也就是优化后的默认）。 */
+    function getMotion() {
+      try {
+        const raw = window.localStorage.getItem(MOTION_KEY);
+        if (raw && MOTION_MODES.indexOf(raw) !== -1) return raw;
+      } catch (e) { /* 隐私模式忽略 */ }
+      return 'normal';
+    }
+
+    function setMotion(mode) {
+      const next = MOTION_MODES.indexOf(mode) === -1 ? 'normal' : mode;
+      try {
+        window.localStorage.setItem(MOTION_KEY, next);
+      } catch (e) { /* 隐私模式忽略 */ }
+      applyMotion(next);
+      window.dispatchEvent(new CustomEvent(MOTION_EVENT, { detail: next }));
+      return next;
+    }
+
+    /* 档位落到 <html data-hk-motion>，样式在 perf.css 里分流。 */
+    function applyMotion(mode) {
+      document.documentElement.setAttribute('data-hk-motion', mode);
     }
 
     function applyEnabledFlag(on) {
@@ -268,6 +307,31 @@ window.__ModuleLoader__.load({
       }, { once: true });
     }
 
+    /* ---------------- 动效档位：SMIL 恢复 ---------------- */
+
+    /* 构建期把 5 处 <animateMotion> 拆了出来（SMIL 走主线程，每处一次合成提交）。
+       全动效档把它们装回去：按所属子树找到承载元素，往它的末尾插即可 ——
+       animateMotion 是 SVG 的动画子元素，插在同级末尾浏览器都能认。 */
+    function syncSmil(stage, mode) {
+      const has = stage.querySelectorAll('animateMotion').length > 0;
+      if (mode === 'full') {
+        if (has) return;
+        for (const key of Object.keys(SMIL_SNIPPETS)) {
+          /* 子树键形如 'BG_SVG' / 'HERO_BACK_SVG'，对应舞台里的承载元素：
+             BG_SVG → 星图与星尘所在的 <svg class="hk-svg-bg">
+             HERO_BACK_SVG / HERO_FRONT_SVG → 立绘前后两层光环 */
+          const host = SMIL_HOSTS[key] ? stage.querySelector(SMIL_HOSTS[key]) : null;
+          if (!host) continue;
+          for (const snippet of SMIL_SNIPPETS[key]) {
+            host.insertAdjacentHTML('beforeend', snippet);
+          }
+        }
+        return;
+      }
+      if (!has) return;
+      for (const node of Array.from(stage.querySelectorAll('animateMotion'))) node.remove();
+    }
+
     /* ---------------- 舞台几何 ---------------- */
 
     /* 退化路径：没有会话容器时（比如没选会话的空白页），退回
@@ -464,6 +528,9 @@ window.__ModuleLoader__.load({
         paintCutout(img, ASSETS[img.getAttribute('data-asset')]);
       });
 
+      /* 按当前档位决定是否插回 SMIL（全动效档才需要）。 */
+      syncSmil(stage, getMotion());
+
       const renderStars = createStarfield(stage.querySelector('.hk-stars-canvas'));
       const state = { left: -1, width: -1, height: -1, progress: -1 };
       let reported = false;
@@ -616,6 +683,53 @@ window.__ModuleLoader__.load({
       }, wide ? (on ? '✦ ' + label : '✧ ' + label) : (on ? '✦' : '✧'));
     }
 
+    /* ---------------- 设置页：动效档位 ---------------- */
+
+    const MOTION_HINTS = {
+      full: '原版全强度：所有动画开启，包括星图缓慢自转、立绘浮动与散景漂移。GPU 占用最高。',
+      normal: '均衡（默认）：保留光环呼吸、提灯暖光、流星与星尘闪烁；关掉看不出来的长期自转与整层重绘的位移。',
+      off: '关闭：画面完全静止，占用最低。适合远程桌面、核显或省电场景。',
+    };
+
+    function MotionSettings() {
+      const [mode, setMode] = React.useState(getMotion());
+      React.useEffect(function () {
+        const listener = function (event) {
+          setMode(event && event.detail ? event.detail : getMotion());
+        };
+        const storage = function () { setMode(getMotion()); };
+        window.addEventListener(MOTION_EVENT, listener);
+        window.addEventListener('storage', storage);
+        return function () {
+          window.removeEventListener(MOTION_EVENT, listener);
+          window.removeEventListener('storage', storage);
+        };
+      }, []);
+
+      return h('div', { className: 'hk-settings' }, [
+        h('h2', { key: 'title', className: 'hk-settings-title' }, '星轨皮肤'),
+        h('div', { key: 'group', className: 'hk-settings-group', role: 'radiogroup', 'aria-label': '动效' }, [
+          h('div', { key: 'label', className: 'hk-settings-label' }, '动效'),
+          ...MOTION_MODES.map(function (id) {
+            const active = id === mode;
+            return h('button', {
+              key: id,
+              type: 'button',
+              role: 'radio',
+              'aria-checked': active,
+              className: 'hk-motion-option' + (active ? ' is-active' : ''),
+              onClick: function () { setMode(setMotion(id)); },
+            }, [
+              h('span', { key: 'name', className: 'hk-motion-name' }, MOTION_LABELS[id]),
+              h('span', { key: 'hint', className: 'hk-motion-hint' }, MOTION_HINTS[id]),
+            ]);
+          }),
+        ]),
+        h('p', { key: 'note', className: 'hk-settings-note' },
+          '切换立即生效并记住选择。系统若开启了「减弱动态效果」，无论选哪档都会静止。'),
+      ]);
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
@@ -708,6 +822,20 @@ window.__ModuleLoader__.load({
 
         toggleRef.current = toggle;
 
+        /* 动效档位：先落属性再挂舞台，挂载时才能按档位决定是否插回 SMIL。 */
+        applyMotion(getMotion());
+
+        /* 档位变化时同步 SMIL：全动效档需要把那 5 处 animateMotion 装回去。 */
+        ctx.effect(function () {
+          const listener = function (event) {
+            const mode = event && event.detail ? event.detail : getMotion();
+            const stageEl = document.getElementById(STAGE_ID);
+            if (stageEl) syncSmil(stageEl, mode);
+          };
+          window.addEventListener(MOTION_EVENT, listener);
+          return function () { window.removeEventListener(MOTION_EVENT, listener); };
+        }, 'dsh-hakimi-theme: 动效档位');
+
         /* 开关样式常驻：它不随舞台生死，否则关掉皮肤后按钮会退回裸 button。 */
         ctx.effect(function () {
           let tag = document.getElementById(TOGGLE_STYLE_ID);
@@ -750,6 +878,16 @@ window.__ModuleLoader__.load({
               );
             });
           }, 'dsh-hakimi-theme: 侧栏开关');
+
+          /* 设置页：动效档位。宿主没声明 settings.section 时 inject 不会触发。 */
+          ctx.effect(function () {
+            return slots.inject('settings.section', function () {
+              return slots.register(
+                { name: 'settings.section', id: 'hakimi-theme', order: 22, label: '星轨皮肤' },
+                MotionSettings,
+              );
+            });
+          }, 'dsh-hakimi-theme: 设置页');
         }
       },
     };
