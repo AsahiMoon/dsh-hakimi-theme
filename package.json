@@ -26,7 +26,7 @@
     "make_artwork.py",
     "src/theme.css.txt",
     "src/surfaces.css",
-    "src/toggle.css",
+    "src/settings.css",
     "src/client.template.js",
     "src/markup.json",
     "assets/"

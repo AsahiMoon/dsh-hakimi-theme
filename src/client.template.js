@@ -8,8 +8,9 @@
  *     （data-slot / data-composer-card / data-message-bubble）与完整的 --dsw-* 设计
  *     令牌体系，于是配色改用「令牌覆盖 + 稳定锚点」实现（见 DSH_SURFACES_CSS），
  *     视觉配方（丝绒靛蓝玻璃 / 香槟金描边 / 星云紫）与原版逐条对应。
- *   · 原版右上角的 ✦ 开关是固定药丸；这里注册进侧栏底部座位
- *     （sidebar.footer.action），样式仍是那颗香槟金药丸。
+ *   · 原版右上角的 ✦ 开关是固定药丸；这里收进设置页「星轨皮肤」，和动效档位
+ *     放在同一处 —— 宿主在侧栏折叠 / Windows 标题栏形态下会把侧栏脚行整行隐藏，
+ *     放在侧栏的开关本来就可能看不到。
  * 星空舞台本体（canvas 高清星尘、菱格纹、星座、贴图坐标与动效）与原版同一套代码。
  */
 window.__ModuleLoader__.load({
@@ -22,14 +23,14 @@ window.__ModuleLoader__.load({
     const THEME_CSS = __THEME_CSS__;
     const SURFACES_CSS = __SURFACES_CSS__;
     const PERF_CSS = __PERF_CSS__;
-    const TOGGLE_CSS = __TOGGLE_CSS__;
+    const SETTINGS_CSS = __SETTINGS_CSS__;
     const MARKUP = __MARKUP__;
     /* 构建期拆出的 SMIL 片段：{ 舞台子树键: [片段…] }，全动效档插回。 */
     const SMIL_SNIPPETS = __SMIL__;
     const ASSETS = __ASSETS__;
 
     const STAGE_ID = 'hakimi-theme-stage';
-    const TOGGLE_STYLE_ID = 'dsh-hakimi-toggle-style';
+    const SETTINGS_STYLE_ID = 'dsh-hakimi-settings-style';
     const STORAGE_KEY = 'dsh_hakimi_star_orbit_theme_v1';
     const MOTION_KEY = 'dsh_hakimi_star_orbit_motion_v1';
     const CHANGE_EVENT = 'dsh-hakimi-theme-change';
@@ -651,39 +652,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    /* ---------------- 侧栏底部开关（原来的 ✦ 药丸） ---------------- */
-
-    /* 可访问名保持恒定：「星轨皮肤」。状态交给 aria-checked —— 让 toggle 的
-       名字随状态换词（曾写成「星轨皮肤 / 原版」）会让读屏把状态和动作混在一起。 */
-    function SidebarToggle(props) {
-      const [on, setOn] = React.useState(isEnabled());
-      React.useEffect(function () {
-        const listener = function () { setOn(isEnabled()); };
-        window.addEventListener(CHANGE_EVENT, listener);
-        window.addEventListener('storage', listener);
-        return function () {
-          window.removeEventListener(CHANGE_EVENT, listener);
-          window.removeEventListener('storage', listener);
-        };
-      }, []);
-      /* 只有宿主明确说 wide === true 才出文字；未知 props 一律按窄栏处理，
-         否则 56px 轨道里会硬塞进「✦ 星轨皮肤」并且 nowrap 溢出。 */
-      const wide = Boolean(props && props.wide === true);
-      const label = '星轨皮肤';
-      return h('button', {
-        type: 'button',
-        className: 'dsh-hakimi-toggle',
-        'data-hakimi-toggle': '',
-        'data-compact': wide ? undefined : '1',
-        role: 'switch',
-        'aria-checked': on,
-        'aria-label': label,
-        title: (on ? '关闭' : '开启') + label,
-        onClick: function () { toggleRef.current(); },
-      }, wide ? (on ? '✦ ' + label : '✧ ' + label) : (on ? '✦' : '✧'));
-    }
-
-    /* ---------------- 设置页：动效档位 ---------------- */
+    /* ---------------- 设置页：皮肤开关 + 动效档位 ---------------- */
 
     const MOTION_HINTS = {
       full: '原版全强度：所有动画开启，包括星图缓慢自转、立绘浮动与散景漂移。GPU 占用最高。',
@@ -693,21 +662,48 @@ window.__ModuleLoader__.load({
 
     function MotionSettings() {
       const [mode, setMode] = React.useState(getMotion());
+      const [on, setOn] = React.useState(isEnabled());
       React.useEffect(function () {
-        const listener = function (event) {
+        const motionListener = function (event) {
           setMode(event && event.detail ? event.detail : getMotion());
         };
-        const storage = function () { setMode(getMotion()); };
-        window.addEventListener(MOTION_EVENT, listener);
+        const skinListener = function () { setOn(isEnabled()); };
+        const storage = function () {
+          setMode(getMotion());
+          setOn(isEnabled());
+        };
+        window.addEventListener(MOTION_EVENT, motionListener);
+        window.addEventListener(CHANGE_EVENT, skinListener);
         window.addEventListener('storage', storage);
         return function () {
-          window.removeEventListener(MOTION_EVENT, listener);
+          window.removeEventListener(MOTION_EVENT, motionListener);
+          window.removeEventListener(CHANGE_EVENT, skinListener);
           window.removeEventListener('storage', storage);
         };
       }, []);
 
       return h('div', { className: 'hk-settings' }, [
         h('h2', { key: 'title', className: 'hk-settings-title' }, '星轨皮肤'),
+
+        /* 皮肤开关。原本是侧栏底部那颗 ✦ 药丸；挪到这里以后，
+           侧栏折叠/Windows 标题栏隐藏脚行时也照样能开关。 */
+        h('div', { key: 'skin', className: 'hk-skin-row' }, [
+          h('div', { key: 'text', className: 'hk-skin-text' }, [
+            h('div', { key: 'name', className: 'hk-motion-name' }, '启用星轨皮肤'),
+            h('div', { key: 'hint', className: 'hk-motion-hint' },
+              on ? '皮肤已启用。关闭后界面逐条还原为原版外观。' : '当前使用原版外观。'),
+          ]),
+          h('button', {
+            key: 'switch',
+            type: 'button',
+            role: 'switch',
+            'aria-checked': on,
+            'aria-label': '星轨皮肤',
+            className: 'hk-skin-switch' + (on ? ' is-on' : ''),
+            onClick: function () { toggleRef.current(); },
+          }, h('span', { key: 'knob', className: 'hk-skin-knob' })),
+        ]),
+
         h('div', { key: 'group', className: 'hk-settings-group', role: 'radiogroup', 'aria-label': '动效' }, [
           h('div', { key: 'label', className: 'hk-settings-label' }, '动效'),
           ...MOTION_MODES.map(function (id) {
@@ -717,7 +713,8 @@ window.__ModuleLoader__.load({
               type: 'button',
               role: 'radio',
               'aria-checked': active,
-              className: 'hk-motion-option' + (active ? ' is-active' : ''),
+              'aria-disabled': on ? undefined : 'true',
+              className: 'hk-motion-option' + (active ? ' is-active' : '') + (on ? '' : ' is-disabled'),
               onClick: function () { setMode(setMotion(id)); },
             }, [
               h('span', { key: 'name', className: 'hk-motion-name' }, MOTION_LABELS[id]),
@@ -726,7 +723,8 @@ window.__ModuleLoader__.load({
           }),
         ]),
         h('p', { key: 'note', className: 'hk-settings-note' },
-          '切换立即生效并记住选择。系统若开启了「减弱动态效果」，无论选哪档都会静止。'),
+          '切换立即生效并记住选择。系统若开启了「减弱动态效果」，无论选哪档都会静止。'
+          + '皮肤关闭时动效档位不影响界面，重新开启后按当前档位生效。'),
       ]);
     }
 
@@ -838,16 +836,16 @@ window.__ModuleLoader__.load({
 
         /* 开关样式常驻：它不随舞台生死，否则关掉皮肤后按钮会退回裸 button。 */
         ctx.effect(function () {
-          let tag = document.getElementById(TOGGLE_STYLE_ID);
+          let tag = document.getElementById(SETTINGS_STYLE_ID);
           if (!tag) {
             tag = document.createElement('style');
-            tag.id = TOGGLE_STYLE_ID;
+            tag.id = SETTINGS_STYLE_ID;
             tag.dataset.plugin = 'dsh-hakimi-theme';
-            tag.textContent = TOGGLE_CSS;
+            tag.textContent = SETTINGS_CSS;
             document.head.append(tag);
           }
           return function () {
-            const current = document.getElementById(TOGGLE_STYLE_ID);
+            const current = document.getElementById(SETTINGS_STYLE_ID);
             if (current) current.remove();
           };
         }, 'dsh-hakimi-theme: 开关样式');
@@ -870,16 +868,11 @@ window.__ModuleLoader__.load({
 
         const slots = ctx.get('slots');
         if (slots !== undefined) {
-          ctx.effect(function () {
-            return slots.inject('sidebar.footer.action', function () {
-              return slots.register(
-                { name: 'sidebar.footer.action', id: 'hakimi-theme', order: 10, label: '星轨皮肤' },
-                SidebarToggle,
-              );
-            });
-          }, 'dsh-hakimi-theme: 侧栏开关');
-
-          /* 设置页：动效档位。宿主没声明 settings.section 时 inject 不会触发。 */
+          /* 开关与动效档位都收在设置页里，侧栏底部不再挂按钮：
+             · 宿主在侧栏折叠 / Windows 标题栏形态下会把整条脚行 display:none，
+               那颗按钮本来就可能看不见；
+             · 两个入口同时存在容易出现「一边开、一边没刷新」的错觉。
+             设置页是插件自己的页面，任何时候都进得去。 */
           ctx.effect(function () {
             return slots.inject('settings.section', function () {
               return slots.register(

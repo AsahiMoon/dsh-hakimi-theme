@@ -1,0 +1,147 @@
+/* 设置页的样式（皮肤开关 + 动效三档）。
+ *
+ * 它必须**常驻**：用户关掉皮肤后正是最需要在设置页把它开回来的时刻，而这份
+ * 样式如果跟着主题样式表一起被卸载，开关就会退回浏览器默认的裸控件。
+ * 所以由独立的 ctx.effect 挂载，与星空舞台的生死无关。
+ */
+
+/* ---- 设置页：皮肤开关 + 动效档位 ----
+ * 只引用宿主的设计令牌与字号，深浅两种主题下都可读。
+ * 这份样式由独立的 ctx.effect 常驻挂载（见 client），不随星空舞台卸载 ——
+ * 用户关掉皮肤后正是最需要在设置页把它开回来的时刻。 */
+
+.hk-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0;
+}
+
+.hk-settings-title {
+  margin: 0;
+  font: var(--dsw-font-m-18);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* ---- 皮肤开关行 ---- */
+.hk-skin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.hk-skin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 开关本体：36×20 的滑块，和宿主设置页里的同类控件同尺寸。 */
+.hk-skin-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-3);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hk-skin-switch.is-on {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-brand-primary);
+}
+
+.hk-skin-knob {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dsw-alias-switch-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: transform 0.15s ease;
+}
+
+.hk-skin-switch.is-on .hk-skin-knob {
+  transform: translateX(16px);
+}
+
+.hk-skin-switch:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+/* ---- 动效三档 ---- */
+.hk-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hk-settings-label {
+  font: var(--dsw-font-xs-13);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.hk-motion-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.hk-motion-option:hover {
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.hk-motion-option:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.hk-motion-option.is-active {
+  border-color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
+}
+
+/* 皮肤关着时档位仍可预先选好，只是提示它当前不影响界面。 */
+.hk-motion-option.is-disabled {
+  opacity: 0.62;
+}
+
+.hk-motion-name {
+  font: var(--dsw-font-s-strong-14);
+}
+
+.hk-motion-hint {
+  font: var(--dsw-font-xs-13);
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.hk-settings-note {
+  margin: 0;
+  font: var(--dsw-font-xs-13);
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+}

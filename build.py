@@ -24,7 +24,7 @@ ASSETS_DIR = ROOT / "assets"
 
 THEME_CSS = (SRC / "theme.css.txt").read_text(encoding="utf-8")
 SURFACES_CSS = (SRC / "surfaces.css").read_text(encoding="utf-8")
-TOGGLE_CSS = (SRC / "toggle.css").read_text(encoding="utf-8")
+SETTINGS_CSS = (SRC / "settings.css").read_text(encoding="utf-8")
 PERF_CSS = (SRC / "perf.css").read_text(encoding="utf-8")
 MARKUP = json.loads((SRC / "markup.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((ASSETS_DIR / "manifest.json").read_text(encoding="utf-8"))
@@ -82,12 +82,12 @@ def main() -> None:
     out = out.replace("__THEME_CSS__", js_json(THEME_CSS))
     out = out.replace("__SURFACES_CSS__", js_json(SURFACES_CSS))
     out = out.replace("__PERF_CSS__", js_json(PERF_CSS))
-    out = out.replace("__TOGGLE_CSS__", js_json(TOGGLE_CSS))
+    out = out.replace("__SETTINGS_CSS__", js_json(SETTINGS_CSS))
     out = out.replace("__MARKUP__", js_json(markup))
     out = out.replace("__SMIL__", js_json(smil))
     out = out.replace("__ASSETS__", js_json(assets))
 
-    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__PERF_CSS__", "__TOGGLE_CSS__", "__MARKUP__", "__SMIL__", "__ASSETS__"):
+    for placeholder in ("__THEME_CSS__", "__SURFACES_CSS__", "__PERF_CSS__", "__SETTINGS_CSS__", "__MARKUP__", "__SMIL__", "__ASSETS__"):
         if placeholder in out:
             raise RuntimeError(f"占位符未替换：{placeholder}")
 
