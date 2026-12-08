@@ -29,7 +29,8 @@
     "src/settings.css",
     "src/client.template.js",
     "src/markup.json",
-    "assets/"
+    "assets/",
+    "print_install_spec.py"
   ],
   "repository": {
     "type": "git",

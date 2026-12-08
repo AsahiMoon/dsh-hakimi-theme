@@ -64,31 +64,74 @@
 
 ## 安装
 
+### 从 GitHub 安装（推荐，可一键更新）
+
+在 DSH 的 **设置 →「插件」→ 添加插件** 里粘贴下面这条规格：
+
+```
+github:AsahiMoon/dsh-hakimi-theme#<40 位 commit>
+```
+
+**务必带上 `#<commit>`**，这是能自动更新的关键，原因见下节。每次发版后
+最新规格由仓库里的脚本打印：
+
+```bash
+python print_install_spec.py        # 当前 HEAD
+python print_install_spec.py v1.1.0 # 指定 tag
+```
+
 ### 从本地目录（开发者）
 
 ```bash
-# 克隆到任意目录
-git clone https://github.com/<you>/dsh-hakimi-theme.git
+git clone https://github.com/AsahiMoon/dsh-hakimi-theme.git
 cd dsh-hakimi-theme
-
-# 若改过 src/ 下的源，先重新生成 client.js
-python build.py
-
-# 安装进当前 profile
+python build.py       # 若改过 src/ 下的源，重新生成 client.js
 dsh plugin --profile <profile> add .
 ```
 
-也可以在 DSH 的 **插件 → 添加插件** 里选这个目录安装。
+也可以在 **插件 → 添加插件** 里选这个目录。
+注意：**这样装的是 `link:` 本地路径，DSH 不会给它更新按钮**，改完要自己重建。
 
 ### 从源重新构建
 
-`client.js` 是构建产物，产物里已经内联了全部 CSS、SVG 与 base64 贴图 ——
+`client.js` 是构建产物，里面已经内联了全部 CSS、SVG 与 base64 贴图 ——
 **运行时不读 `src/`，也不需要 Python**。改样式后重建：
 
 ```bash
 python build.py        # src/* → client.js
 python make_artwork.py # 重新生成 icon.svg 与 docs/preview.svg
 ```
+
+## 怎么更新
+
+### 用 GitHub 规格装的（有更新按钮）
+
+**设置 →「插件」→ 哈基米星轨皮肤 → 更新**。它会按已保存的 commit 重新安装，
+版本号随之变化。
+
+### 为什么规格必须带 commit
+
+DSH 判断一个 bundle 能否更新，看的是 `dsh-plugin-manager` 里的
+`pinnedGitOrigin()`：源的 `#` 之后必须**恰好是一个完整的 40 位 commit**。
+
+| 安装规格 | 能否更新 |
+|---|---|
+| `github:AsahiMoon/dsh-hakimi-theme` | ✘ 没有 commit |
+| `github:AsahiMoon/dsh-hakimi-theme#main` | ✘ 分支名不行 |
+| `github:AsahiMoon/dsh-hakimi-theme#v1.1.0` | ✘ tag 也不行 |
+| `github:AsahiMoon/dsh-hakimi-theme#<40 位 sha>` | ✔ 唯一可行的形态 |
+| `link:E:\...` 本地目录 | ✘ 完全不提供更新 |
+
+用分支名或 tag 装的，插件能用，但**永远看不到更新按钮**——所以要用 commit。
+
+### 已经用旧方式装的怎么办
+
+- **`link:` 本地路径装的**：先「移除」，再用上面的 commit 规格重新「添加插件」。
+  之后就有更新按钮了。
+- **没带 commit 的 GitHub 规格装的**：同样先「移除」再用带 commit 的规格重装一次。
+
+两种都是一次性操作，之后每次发版点一下「更新」即可。
+
 
 ## 与原作的区别
 
