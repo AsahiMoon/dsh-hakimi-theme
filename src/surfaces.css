@@ -153,9 +153,39 @@ body[data-hakimi-theme][data-ds-dark-theme] {
 
   --dsw-alias-label-primary: #f2ecff !important;
   --dsw-alias-label-secondary: rgba(214, 208, 246, 0.86) !important;
-  --dsw-alias-label-tertiary: rgba(196, 190, 236, 0.72) !important;
-  --dsw-alias-label-caption: rgba(196, 190, 236, 0.66) !important;
-  --dsw-alias-label-dimmed: rgba(184, 178, 226, 0.62) !important;
+  --dsw-alias-label-tertiary: rgba(196, 190, 236, 0.78) !important;
+  --dsw-alias-label-caption: rgba(196, 190, 236, 0.74) !important;
+  --dsw-alias-label-dimmed: rgba(196, 190, 236, 0.7) !important;
+
+  /* ⚠️ 宿主有几个名字相近、用途不同的 label 令牌，漏覆盖会在浅色主题下
+     变回深色字、压在深靛蓝底上完全看不清。曾经就漏了下面这几个：
+       · label-primary-dimmed   —— 排队消息框（QueueDock）的正文、
+                                   文件名、预览文字全用它
+       · label-primary-foreground —— 主按钮上的文字
+       · label-primary-bluish   —— 强调正文
+       · label-on-color / label-primary-inverted —— 彩底上的反白
+     另外 hovercard、toast、tooltip 都有**各自独立**的文字色令牌，
+     它们的底色由我改深了，文字也必须一起改，否则同样看不见。 */
+  --dsw-alias-label-primary-dimmed: rgba(232, 226, 255, 0.92) !important;
+  --dsw-alias-label-primary-foreground: #fbf7ff !important;
+  --dsw-alias-label-primary-bluish: rgba(198, 210, 255, 0.94) !important;
+  --dsw-alias-label-deep-diving: rgba(214, 208, 246, 0.9) !important;
+  --dsw-alias-label-deep-diving-shimmer: rgba(237, 213, 162, 0.9) !important;
+  --dsw-alias-label-shimmer: rgba(237, 213, 162, 0.86) !important;
+  --dsw-alias-label-document-preview: rgba(214, 208, 246, 0.88) !important;
+  --dsw-alias-menu-icon: rgba(196, 190, 236, 0.8) !important;
+  --dsw-alias-state-warn-label: rgba(244, 220, 168, 0.92) !important;
+
+  --dsw-alias-hovercard-label-primary: #f2ecff !important;
+  --dsw-alias-hovercard-label-secondary: rgba(214, 208, 246, 0.88) !important;
+  --dsw-alias-hovercard-label-tertiary: rgba(196, 190, 236, 0.76) !important;
+  --dsw-alias-hovercard-state-done: rgba(158, 226, 190, 0.92) !important;
+  --dsw-alias-hovercard-state-error: rgba(248, 158, 168, 0.94) !important;
+
+  --dsw-alias-toast-label: rgba(244, 228, 198, 0.95) !important;
+  --dsw-alias-toast-action: rgba(237, 213, 162, 0.95) !important;
+  --dsw-alias-tooltip-label: #f2ecff !important;
+  --dsw-alias-tooltip-key-bg: rgba(60, 54, 118, 0.9) !important;
 
   --dsw-alias-interactive-bg-hover: rgba(132, 124, 228, 0.22) !important;
   --dsw-alias-interactive-bg-hover-solid: rgba(132, 124, 228, 0.3) !important;
@@ -318,6 +348,23 @@ body[data-hakimi-theme] [data-sidebar-right-panel][data-sidebar-right-open] {
 /* 右栏铺满时（全屏预览），它盖在整窗舞台上；给一层丝绒底，正文不至于压星尘。 */
 body[data-hakimi-theme] [data-sidebar-right-panel="fullscreen"] {
   background-color: rgba(16, 15, 37, 0.97) !important;
+}
+
+/* ---- 排队消息框（对话运行中「插入对话」的那一栏）----
+ * 它由 QueueDock 渲染：容器底取 --dsw-specific-menu，正文取
+ * --dsw-alias-label-primary-dimmed。皮肤把这层底改成了深靛蓝，所以正文必须
+ * 跟着提亮 —— 上面已经补了 label-primary-dimmed，这里再给容器一层更实的底，
+ * 保证在深色星空背景上读得清（它是叠在输入卡上方的一小块浮面，
+ * 底太透会让星尘透过文字）。 */
+body[data-hakimi-theme] [data-queue-dock] {
+  background: rgba(28, 25, 62, 0.97);
+  border-radius: var(--dsw-radius-lg);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* 队列行的正文：深底上的次要文字，用接近正文的亮度而不是「dimmed」。 */
+body[data-hakimi-theme] [data-queue-dock] {
+  --dsw-alias-label-primary-dimmed: rgba(236, 230, 255, 0.95) !important;
 }
 
 /* ---- 输入卡：星云紫玻璃 + 香槟金发光描边（原版 composer 配方） ---- */
