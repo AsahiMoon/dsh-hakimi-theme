@@ -66,20 +66,30 @@
 
 ## 安装
 
-### 从 GitHub 安装（推荐，可一键更新）
+### 从 npm 安装（推荐）
 
-在 DSH 的 **设置 →「插件」→ 添加插件** 里粘贴下面这条规格：
+在 DSH 的 **设置 →「插件」→ 添加插件** 里填包名即可：
+
+```
+dsh-hakimi-theme
+```
+
+已发布在 npm：<https://www.npmjs.com/package/dsh-hakimi-theme>。
+npm 安装可一键更新，且不需要授权任何构建脚本——`client.js` 是预构建产物，
+包里没有 `prepare` / `postinstall`。
+
+### 从 GitHub 安装（可指定任意 commit）
 
 ```
 github:AsahiMoon/dsh-hakimi-theme#<40 位 commit>
 ```
 
-**务必带上 `#<commit>`**，这是能自动更新的关键，原因见下节。每次发版后
+**务必带上 `#<commit>`**，这是 git 安装能自动更新的关键，原因见下节。每次发版后
 最新规格由仓库里的脚本打印：
 
 ```bash
 python print_install_spec.py        # 当前 HEAD
-python print_install_spec.py v1.1.0 # 指定 tag
+python print_install_spec.py v1.2.0 # 指定 tag
 ```
 
 ### 从本地目录（开发者）
@@ -105,6 +115,10 @@ python make_artwork.py # 重新生成 icon.svg（合成预览图已换成真实�
 ```
 
 ## 怎么更新
+
+### 用 npm 装的（有更新按钮）
+
+**设置 →「插件」→ 哈基米星轨皮肤 → 更新**。它会从 npm 拉最新版本。
 
 ### 用 GitHub 规格装的（有更新按钮）
 
