@@ -109,11 +109,11 @@ body[data-hakimi-theme],
 body[data-hakimi-theme][data-ds-dark-theme] {
   /* 基色必须在 body 上清透（令牌继承），中栏整条链路才会一起透出星空 */
   --dsw-alias-bg-base: transparent !important;
-  --dsw-alias-bg-document-preview: rgba(17, 16, 40, 0.94) !important;
-  --dsw-alias-bg-layer-1: rgba(26, 24, 58, 0.86) !important;
-  --dsw-alias-bg-layer-2: rgba(31, 29, 68, 0.84) !important;
-  --dsw-alias-bg-layer-3: rgba(37, 34, 82, 0.88) !important;
-  --dsw-alias-bg-overlay: rgba(20, 18, 48, 0.94) !important;
+  --dsw-alias-bg-document-preview: #111028 !important;
+  --dsw-alias-bg-layer-1: #1a1838 !important;
+  --dsw-alias-bg-layer-2: #1f1d44 !important;
+  --dsw-alias-bg-layer-3: #252252 !important;
+  --dsw-alias-bg-overlay: #141230 !important;
   --dsw-alias-bg-mask-1: rgba(8, 7, 24, 0.58) !important;
   --dsw-alias-bg-mask-2: rgba(8, 7, 24, 0.28) !important;
   --dsw-alias-bg-mask-3: rgba(8, 7, 24, 0.52) !important;
@@ -129,21 +129,21 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-specific-menu: rgba(24, 22, 56, 0.88) !important;
   --dsw-menu-surface-fill: rgba(24, 22, 56, 0.88) !important;
   --dsw-menu-backdrop-filter: blur(14px) saturate(1.15) !important;
-  --dsw-alias-menu-group-header-fill: rgba(28, 26, 62, 0.92) !important;
+  --dsw-alias-menu-group-header-fill: #1c1a3e !important;
 
-  --dsw-alias-card-fill: rgba(24, 22, 56, 0.88) !important;
-  --dsw-alias-card-fill-hover: rgba(30, 28, 70, 0.9) !important;
-  --dsw-alias-card-tile-fill: rgba(26, 24, 60, 0.86) !important;
-  --dsw-alias-hovercard-bg: rgba(26, 24, 60, 0.94) !important;
-  --dsw-alias-tooltip-bg: rgba(26, 24, 60, 0.94) !important;
-  --dsw-alias-toast-bg: rgba(22, 20, 54, 0.94) !important;
-  --dsw-alias-settings-card-fill: rgba(26, 24, 58, 0.88) !important;
+  --dsw-alias-card-fill: #181638 !important;
+  --dsw-alias-card-fill-hover: #1e1c46 !important;
+  --dsw-alias-card-tile-fill: #1a183c !important;
+  --dsw-alias-hovercard-bg: #1a183c !important;
+  --dsw-alias-tooltip-bg: #1a183c !important;
+  --dsw-alias-toast-bg: #161436 !important;
+  --dsw-alias-settings-card-fill: #1a183a !important;
   --dsw-alias-settings-card-stroke: rgba(196, 184, 248, 0.24) !important;
-  --dsw-alias-markdown-code-block: rgba(18, 17, 42, 0.74) !important;
-  --dsw-alias-markdown-code-block-banner: rgba(24, 22, 58, 0.86) !important;
-  --dsw-alias-markdown-inline-code: rgba(30, 27, 72, 0.9) !important;
-  --dsw-alias-turn-trigger-bg: rgba(30, 28, 66, 0.62) !important;
-  --dsw-alias-turn-trigger-bg-hover: rgba(40, 36, 88, 0.78) !important;
+  --dsw-alias-markdown-code-block: #12112a !important;
+  --dsw-alias-markdown-code-block-banner: #18163a !important;
+  --dsw-alias-markdown-inline-code: #1e1b48 !important;
+  --dsw-alias-turn-trigger-bg: #1e1c42 !important;
+  --dsw-alias-turn-trigger-bg-hover: #282458 !important;
 
   --dsw-alias-border-l1: rgba(186, 174, 240, 0.16) !important;
   --dsw-alias-border-l2: rgba(196, 184, 248, 0.24) !important;
@@ -176,13 +176,31 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-alias-menu-icon: rgba(196, 190, 236, 0.8) !important;
   --dsw-alias-state-warn-label: rgba(244, 220, 168, 0.92) !important;
 
+  /* ---- 另一半白底来源：强调色与标签 ----
+   * 宿主在浅色主题里把下面这些也设成白色系（brand-primary、tag、code segment）。
+   * 我此前只覆盖「表面色」，漏了它们，于是这些控件在皮肤下仍是白底 ——
+   * 表现为「插件市场的 tag 底色发白、文字看不清」和「右侧栏 tab 标题看不清」
+   * （tab 选中态读 markdown-code-segment-selected，标签读 markdown-tag）。
+   * 统一改成星云紫系，既与皮肤同族，也保证与浅色文字有足够对比。 */
+  --dsw-alias-brand-primary: #8f8be8 !important;
+  --dsw-alias-brand-primary-invert: #f2ecff !important;
+  --dsw-alias-brand-text: #cfc9ff !important;
+  --dsw-alias-button-contrast-fill: rgba(60, 54, 118, 0.9) !important;
+  --dsw-alias-button-ghost-active-fill: #423c8e !important;
+  --dsw-alias-markdown-citation: rgba(196, 190, 236, 0.86) !important;
+  --dsw-alias-markdown-code-segment-selected: #46409a !important;
+  --dsw-alias-markdown-code-segment-unselected: #262356 !important;
+  --dsw-alias-markdown-tag: #3a3472 !important;
+  --dsw-alias-onboarding-secondary-fill: #242150 !important;
+
   --dsw-alias-hovercard-label-primary: #f2ecff !important;
   --dsw-alias-hovercard-label-secondary: rgba(214, 208, 246, 0.88) !important;
   --dsw-alias-hovercard-label-tertiary: rgba(196, 190, 236, 0.76) !important;
   --dsw-alias-hovercard-state-done: rgba(158, 226, 190, 0.92) !important;
   --dsw-alias-hovercard-state-error: rgba(248, 158, 168, 0.94) !important;
 
-  --dsw-alias-toast-label: rgba(244, 228, 198, 0.95) !important;
+  rgba(244, 228, 198, 0.95) !important: rgba(244, 228, 198, 0.95) !important;
+  --dsw-alias-toast-label: #f4e4c6 !important;
   --dsw-alias-toast-action: rgba(237, 213, 162, 0.95) !important;
   --dsw-alias-tooltip-label: #f2ecff !important;
   --dsw-alias-tooltip-key-bg: rgba(60, 54, 118, 0.9) !important;
@@ -196,23 +214,23 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-alias-scrollbar-hover-l1: rgba(237, 213, 162, 0.34) !important;
   --dsw-alias-scrollbar-hover-l2: rgba(237, 213, 162, 0.42) !important;
 
-  --dsw-alias-button-elevated-fill: rgba(36, 33, 80, 0.9) !important;
-  --dsw-alias-button-floating-fill: rgba(36, 33, 80, 0.9) !important;
-  --dsw-alias-button-floating-hover: rgba(46, 42, 100, 0.94) !important;
+  --dsw-alias-button-elevated-fill: #242150 !important;
+  --dsw-alias-button-floating-fill: #242150 !important;
+  --dsw-alias-button-floating-hover: #2e2a64 !important;
 
   /* 其余表面令牌：宿主浅色主题下这些会解析成浅色值，压在深靛蓝上会出现
      白块（骨架屏、插图底、主按钮、开关滑块）。一并覆成同一套丝绒色。 */
-  --dsw-alias-bg-skeleton: rgba(38, 35, 78, 0.7) !important;
+  --dsw-alias-bg-skeleton: #26234e !important;
   --dsw-alias-bg-multi-select: rgba(104, 92, 206, 0.24) !important;
-  --dsw-alias-bg-module-platform: rgba(20, 18, 47, 0.94) !important;
+  --dsw-alias-bg-module-platform: #14122f !important;
   --dsw-alias-bg-mask-drop: rgba(8, 7, 24, 0.7) !important;
   --dsw-alias-bg-mask-photo: rgba(8, 7, 24, 0.88) !important;
-  --dsw-alias-illustration-background: rgba(24, 22, 56, 0.9) !important;
-  --dsw-alias-illustration-backing: rgba(30, 28, 70, 0.9) !important;
+  --dsw-alias-illustration-background: #181638 !important;
+  --dsw-alias-illustration-backing: #1e1c46 !important;
   --dsw-alias-illustration-detail: rgba(46, 42, 98, 0.9) !important;
-  --dsw-alias-illustration-inset: rgba(20, 18, 47, 0.9) !important;
+  --dsw-alias-illustration-inset: #14122f !important;
   --dsw-alias-illustration-shadow: rgba(8, 7, 24, 0.5) !important;
-  --dsw-alias-illustration-surface: rgba(31, 29, 68, 0.92) !important;
+  --dsw-alias-illustration-surface: #1f1d44 !important;
   --dsw-alias-button-primary-fill: rgba(122, 110, 226, 0.94) !important;
   --dsw-alias-button-primary-hover: rgba(140, 128, 238, 0.96) !important;
   --dsw-alias-button-primary-dimmed: rgba(96, 86, 188, 0.62) !important;
@@ -349,6 +367,40 @@ body[data-hakimi-theme] [data-sidebar-right-panel][data-sidebar-right-open] {
 body[data-hakimi-theme] [data-sidebar-right-panel="fullscreen"] {
   background-color: rgba(16, 15, 37, 0.97) !important;
 }
+
+/* ---- 右侧栏 tab 标题 ----
+ * tab 本体由 dockkit 渲染，锚点是 [data-dockkit-tab] / [role="tab"]，
+ * 选中态用 aria-selected 标记（宿主自己的约定，不猜类名哈希）。
+ * 令牌层已经覆盖了选中态与标签底色，这里再兜一层：即使将来某个令牌改名，
+ * tab 标题也不会退回白底浅字。 */
+body[data-hakimi-theme] [data-dockkit-tab],
+body[data-hakimi-theme] [role="tab"] {
+  color: var(--dsw-alias-label-secondary);
+}
+
+body[data-hakimi-theme] [data-dockkit-tab][aria-selected="true"],
+body[data-hakimi-theme] [role="tab"][aria-selected="true"] {
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+/* 选中的 tab 若带底色，确保它是深靛蓝而不是宿主浅色值。 */
+body[data-hakimi-theme] [data-dockkit-tab][aria-selected="true"],
+body[data-hakimi-theme] [role="tab"][aria-selected="true"] {
+  background-color: rgba(132, 124, 228, 0.32) !important;
+}
+
+/* ---- 标签 / chip（插件市场的 tag 就在这里）----
+ * 宿主用 --dsw-alias-markdown-tag 上色，浅色主题下是白底。令牌已改，
+ * 这里对标记类容器再兜一层，避免文字踩在白底上。 */
+body[data-hakimi-theme] [data-hakimi-tag],
+body[data-hakimi-theme] .dsh-market-tag {
+  background-color: rgba(122, 110, 226, 0.34) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+/* ---- 宿主是浅色主题时的兜底 ----
+ * 见 src/dark-fallback.css：那里镜像了宿主自己的整套深色令牌表。
+ * 这里只留一条注释指路，避免两处规则重复。 */
 
 /* ---- 排队消息框（对话运行中「插入对话」的那一栏）----
  * 它由 QueueDock 渲染：容器底取 --dsw-specific-menu，正文取

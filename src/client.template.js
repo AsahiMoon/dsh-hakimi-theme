@@ -23,6 +23,7 @@ window.__ModuleLoader__.load({
     const THEME_CSS = __THEME_CSS__;
     const SURFACES_CSS = __SURFACES_CSS__;
     const PERF_CSS = __PERF_CSS__;
+    const DARK_FALLBACK_CSS = __DARK_FALLBACK_CSS__;
     const SETTINGS_CSS = __SETTINGS_CSS__;
     const MARKUP = __MARKUP__;
     /* 构建期拆出的 SMIL 片段：{ 舞台子树键: [片段…] }，全动效档插回。 */
@@ -472,6 +473,13 @@ window.__ModuleLoader__.load({
       perf.textContent = PERF_CSS;
       document.head.append(perf);
 
+      /* 浅色宿主的兜底令牌表（源码见 src/dark-fallback.css）。 */
+      const darkFallback = document.createElement('style');
+      darkFallback.id = 'dsh-hakimi-dark-fallback';
+      darkFallback.dataset.plugin = 'dsh-hakimi-theme';
+      darkFallback.textContent = DARK_FALLBACK_CSS;
+      document.head.append(darkFallback);
+
       const stage = document.createElement('div');
       stage.id = STAGE_ID;
       stage.setAttribute('aria-hidden', 'true');
@@ -650,6 +658,8 @@ window.__ModuleLoader__.load({
         if (surfacesTag) surfacesTag.remove();
         const perfTag = document.getElementById('dsh-hakimi-perf');
         if (perfTag) perfTag.remove();
+        const darkTag = document.getElementById('dsh-hakimi-dark-fallback');
+        if (darkTag) darkTag.remove();
         if (window.__dshHakimiTheme) delete window.__dshHakimiTheme;
       };
     }
