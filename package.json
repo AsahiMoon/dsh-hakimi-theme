@@ -1,7 +1,6 @@
 {
   "name": "dsh-hakimi-theme",
   "version": "1.2.0",
-  "private": true,
   "description": "哈基米星轨动态皮肤（Antigravity 版移植）：HiDPI 星空舞台、星图与占星表、立绘光环、悬浮沙漏与睡猫提灯，外加侧栏 ✦/✧ 实时开关。",
   "type": "module",
   "main": "index.js",
@@ -33,7 +32,6 @@
     "print_install_spec.py",
     "icon-180.png",
     "make_icon_png.py",
-    "awesome-entry.yml",
     "make_preview.py"
   ],
   "repository": {
@@ -61,11 +59,13 @@
     "deepseek-harness",
     "theme",
     "hakimi",
-    "antigravity"
+    "antigravity",
+    "dsh",
+    "skin"
   ],
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.2-rc.1"
+    "dsh": ">=0.2.2-rc.1 <0.3.0 || >=0.3.0-0"
   }
 }
