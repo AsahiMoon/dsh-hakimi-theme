@@ -32,7 +32,8 @@
     "assets/",
     "print_install_spec.py",
     "icon-180.png",
-    "make_icon_png.py"
+    "make_icon_png.py",
+    "awesome-entry.yml"
   ],
   "repository": {
     "type": "git",
