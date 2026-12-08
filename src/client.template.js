@@ -37,8 +37,9 @@ window.__ModuleLoader__.load({
     const MOTION_EVENT = 'dsh-hakimi-theme-motion';
     const OWN_IDS = new Set([STAGE_ID]);
 
-    /* 动效档位：full = 原版全强度，normal = 均衡（默认），off = 全静止。 */
+    /* 动效档位：full = 原版全强度（默认），normal = 均衡，off = 全静止。 */
     const MOTION_MODES = ['full', 'normal', 'off'];
+    const DEFAULT_MOTION = 'full';
     const MOTION_LABELS = { full: '全动效', normal: '均衡', off: '关闭' };
 
     /* 每个 SMIL 来源子树对应的舞台承载元素。 */
@@ -60,17 +61,18 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /* 动效档位。存量用户没有这个键，按 normal 走（也就是优化后的默认）。 */
+    /* 动效档位。新用户与存量用户（没有这个键）都按 full 走 —— 也就是原版
+       全强度观感。想要省资源的人在设置页切「均衡」或「关闭」。 */
     function getMotion() {
       try {
         const raw = window.localStorage.getItem(MOTION_KEY);
         if (raw && MOTION_MODES.indexOf(raw) !== -1) return raw;
       } catch (e) { /* 隐私模式忽略 */ }
-      return 'normal';
+      return DEFAULT_MOTION;
     }
 
     function setMotion(mode) {
-      const next = MOTION_MODES.indexOf(mode) === -1 ? 'normal' : mode;
+      const next = MOTION_MODES.indexOf(mode) === -1 ? DEFAULT_MOTION : mode;
       try {
         window.localStorage.setItem(MOTION_KEY, next);
       } catch (e) { /* 隐私模式忽略 */ }
@@ -655,8 +657,8 @@ window.__ModuleLoader__.load({
     /* ---------------- 设置页：皮肤开关 + 动效档位 ---------------- */
 
     const MOTION_HINTS = {
-      full: '原版全强度：所有动画开启，包括星图缓慢自转、立绘浮动与散景漂移。GPU 占用最高。',
-      normal: '均衡（默认）：保留光环呼吸、提灯暖光、流星与星尘闪烁；关掉看不出来的长期自转与整层重绘的位移。',
+      full: '全动效（默认）：原版全强度，所有动画开启，包括星图缓慢自转、行星巡游、立绘浮动与散景漂移。GPU 占用最高。',
+      normal: '均衡：保留光环呼吸、提灯暖光、流星与星尘闪烁；关掉看不出来的长期自转与整层重绘的位移。',
       off: '关闭：画面完全静止，占用最低。适合远程桌面、核显或省电场景。',
     };
 

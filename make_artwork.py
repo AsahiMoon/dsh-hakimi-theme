@@ -220,10 +220,8 @@ def main() -> None:
     icon = build_icon()
     (ROOT / "icon.svg").write_text(icon, encoding="utf-8")
     print(f"icon.svg ({len(icon)} B)")
-
-    preview = build_preview()
-    (DOCS / "preview.svg").write_text(preview, encoding="utf-8")
-    print(f"docs/preview.svg ({len(preview) / 1024:.1f} KB)")
+    # 详情页与 README 的预览图已换成真实界面截图，由 make_preview.py 生成；
+    # 这里只做插件图标，不再产出合成图。
 
 
 if __name__ == "__main__":

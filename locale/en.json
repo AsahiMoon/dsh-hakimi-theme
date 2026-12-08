@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Hakimi star orbit theme",
-    "description": "Replaces the DSH Web GUI background with a dark velvet star-orbit skin: a HiDPI starfield (milky-way dust, diamond trellis, cat constellation, crescent), a celestial chart and astrolabe, a floating hourglass, a sleeping cat with a warm lantern, and the character halo at the lower right. The sidebar session list is restyled with the same palette. It starts enabled and remembers the choice. The Settings page Star orbit theme holds both the skin switch and a three-step motion setting: Full, Balanced (the default, which drops slow rotation and drift that are hard to see but keep costing GPU time), and Off. The skin is designed for dark; light themes have their main surfaces forced dark. Turning it off restores the original look token by token.",
+    "description": "Replaces the DSH Web GUI background with a dark velvet star-orbit skin: a HiDPI starfield (milky-way dust, diamond trellis, cat constellation, crescent), a slowly turning celestial chart and astrolabe, a floating hourglass, a swaying pendant, a sleeping cat with a warm lantern, and the character halo at the lower right. The sidebar session list is restyled with the same palette. It starts enabled and remembers the choice. The Settings page Star orbit theme holds both the skin switch and a three-step motion setting that defaults to Full (the original look); Balanced and Off reduce GPU cost. The skin is designed for dark; light themes have their main surfaces forced dark. Turning it off restores the original look token by token.",
     "detail": "docs/DETAIL.md"
   }
 }
