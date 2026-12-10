@@ -44,8 +44,20 @@ window.__ModuleLoader__.load({
 
     /* 星空 canvas 的 DPR 上限。canvas 的像素数与内存按 dpr² 增长：
        1920×1080 在 DPR1 是 8MB，DPR2 是 32MB，DPR3 是 71MB；4K 屏 DPR3 则 285MB。
-       2 在 2K/4K 上都已足够锐利，因此默认封顶 2（原版是 3）。 */
+       2 在 2K/4K 上都已足够锐利，因此默认封顶 2（原版是 3）。
+
+       ⚠️ 这条上限在 **Electron 桌面壳** 里意义更大：Windows 的 125% 缩放会让
+       devicePixelRatio 变成 1.25，像素数比 100% 缩放的浏览器多 56%，而桌面壳
+       的合成路径（隐藏标题栏 + 自绘拖拽区）比浏览器多一层，于是同一页面在
+       客户端里更吃 GPU。这个上限把这条路堵住。 */
     const MAX_DPR = 2;
+
+    /* 星尘画布单独用更低的上限。
+       它是 2600 颗亚像素级的尘埃，密度高、单点小，视觉上对分辨率极不敏感；
+       但它是整窗 canvas，像素数直接等于绘制与纹理上传成本。在 DPR>1 时把它
+       封到 1，像素数立减到 1/dpr²（1.25 缩放时省 36%，2 时省 75%），
+       肉眼几乎看不出差别 —— 而主画布（背景光晕）仍用 MAX_DPR 保持柔和。 */
+    const STARS_MAX_DPR = 1;
     const MOTION_LABELS = { full: '全动效', normal: '均衡', off: '关闭' };
 
     /* 每个 SMIL 来源子树对应的舞台承载元素。 */
@@ -139,10 +151,8 @@ window.__ModuleLoader__.load({
       let moonCv = null;
       return function render(stageW, stageH) {
         if (!canvas || stageW < 10 || stageH < 10) return;
-        /* DPR 上限是内存的第一决定项：canvas 像素数按 dpr² 增长。
-           4K 屏 + DPR3 时主画布就要 285MB。2 已足够锐利（1.5 倍已是肉眼难辨），
-           需要更锐的用户可自行调高。 */
-        const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+        /* 星尘用 STARS_MAX_DPR（1）：像素数掉一个数量级，观感几乎不变。 */
+        const dpr = Math.min(window.devicePixelRatio || 1, STARS_MAX_DPR);
         const key = stageW + 'x' + stageH + '@' + dpr;
         if (key === lastKey) return;
         lastKey = key;
@@ -578,12 +588,10 @@ window.__ModuleLoader__.load({
       let starTimer = 0;
       /* 本函数建立的所有 observer，dispose 时统一断开。 */
       const observers = [];
-      /* 侧栏展开/收起是一次约 300ms 的 grid-template-columns 过渡，宿主在每一帧
-         都会重新布局。这段时间里我们如果也跟着每帧量一次 DOM，就会把一次正常
-         的过渡拖成卡顿：computeStageBox 要连续调用十几个 getBoundingClientRect
-         与 getComputedStyle（都是强制同步布局），再写 7 个 CSS 变量。
-         做法：过渡期间只更新舞台的 left/width（让星空跟着侧栏边缘走），
-         其余一律延后到过渡结束再算一次。 */
+      /* 侧栏展开/收起是一次约 300ms 的 grid-template-columns 过渡，宿主每一帧
+         都在 reflow。这段时间里我们如果跟着量 DOM，就会把一次正常的过渡拖成
+         卡顿：computeStageBox 要连续调用十几个 getBoundingClientRect 与
+         getComputedStyle（都是强制同步布局），再写 7 个 CSS 变量。 */
       let transiting = 0;
 
       function schedule() {
@@ -591,28 +599,20 @@ window.__ModuleLoader__.load({
         raf = requestAnimationFrame(function () {
           raf = 0;
           clearTimeout(timer);
-          /* 过渡期间用更短的去抖间隔，让舞台边缘跟得上；稳定后回到 60ms。 */
-          timer = setTimeout(sync, transiting ? 24 : 60);
+          timer = setTimeout(sync, 60);
         });
       }
 
-      /* 只量左边界——过渡期间唯一需要跟的东西，成本比整包量测低一个数量级。 */
-      function syncLight() {
-        const vw = window.innerWidth || 1920;
-        const left = sidebarRightEdge(vw);
-        if (left !== state.left) {
-          state.left = left;
-          stage.style.left = left + 'px';
-          stage.style.width = Math.max(1, vw - left) + 'px';
-        }
-      }
-
       function sync() {
-        /* 侧栏正在展开/收起：只跟左边界，别做整包量测。 */
-        if (transiting) {
-          syncLight();
-          return;
-        }
+        /* 过渡期间什么都不做。
+           舞台铺满整窗（left:0, width:vw），侧栏展开时舞台的几何本来就完全不变 ——
+           变的只是压在上面的侧栏宽度。
+           原来的写法会在过渡中每帧重写舞台的 width，而 width 一改，里面那张
+           整窗画布就得重新缩放采样；在 Electron 桌面壳的多一层合成路径上，
+           这一步就是肉眼可见的卡顿（这也是「网页不卡、客户端卡」的机械原因）。
+           既然几何不变，最省的做法是一次 style 都不写：浏览器可以把整块舞台
+           当静态图层直接复用。过渡结束后 endTransit() 会做一次完整量测补齐。 */
+        if (transiting) return;
         const box = computeStageBox();
         if (box.left !== state.left || box.width !== state.width || box.height !== state.height) {
           stage.style.left = box.left + 'px';

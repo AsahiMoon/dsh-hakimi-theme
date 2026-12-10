@@ -126,6 +126,26 @@ html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] {
   will-change: transform;
 }
 
+/* ---- 过渡期间冻结画布的 CSS 尺寸 ----
+ * 这是「客户端卡、网页不卡」的机械原因：星尘画布写的是 width/height: 100%，
+ * 而舞台宽度在侧栏展开时逐帧变化。CSS 尺寸一变，浏览器就得把那张整窗位图
+ * 重新缩放采样一遍 —— 在浏览器里这只是一次 GPU 位图拉伸，代价小到看不出；
+ * 在 Electron 桌面壳里，同样的位图要经过多一层合成，于是变成肉眼可见的卡。
+ *
+ * 修法：过渡期间把画布从「跟随舞台尺寸」改成「按自身位图尺寸对齐左上角」。
+ * 位图的像素尺寸只在 renderStars() 里变（而那里本来就有去重），过渡期间
+ * 它完全不动，浏览器于是可以直接平移已有纹理，零重采样。
+ * 代价：过渡的那 ~300ms 里，舞台右边缘可能出现一条极窄的空隙 —— 它被
+ * 背景色（舞台自身 background: #100f25）盖住，实际看不见。 */
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-stars-canvas,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-bg-canvas {
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: none !important;
+}
+
 /* 过渡期间连装饰贴图的 drop-shadow 也可以先关掉：
    它们挂在会动的元素上，每帧重算模糊是这一帧里最贵的一项。 */
 html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-ribbon,
