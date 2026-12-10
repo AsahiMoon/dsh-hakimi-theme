@@ -576,18 +576,43 @@ window.__ModuleLoader__.load({
       let raf = 0;
       let timer = 0;
       let starTimer = 0;
-      /* 星尘重绘很贵（全尺寸离屏 canvas + 2600 颗星 + 菱格纹），只在尺寸稳定
-         之后再画一次；否则拖动窗口时每帧都要重建一遍。 */
+      /* 本函数建立的所有 observer，dispose 时统一断开。 */
+      const observers = [];
+      /* 侧栏展开/收起是一次约 300ms 的 grid-template-columns 过渡，宿主在每一帧
+         都会重新布局。这段时间里我们如果也跟着每帧量一次 DOM，就会把一次正常
+         的过渡拖成卡顿：computeStageBox 要连续调用十几个 getBoundingClientRect
+         与 getComputedStyle（都是强制同步布局），再写 7 个 CSS 变量。
+         做法：过渡期间只更新舞台的 left/width（让星空跟着侧栏边缘走），
+         其余一律延后到过渡结束再算一次。 */
+      let transiting = 0;
+
       function schedule() {
         if (raf) return;
         raf = requestAnimationFrame(function () {
           raf = 0;
           clearTimeout(timer);
-          timer = setTimeout(sync, 60);
+          /* 过渡期间用更短的去抖间隔，让舞台边缘跟得上；稳定后回到 60ms。 */
+          timer = setTimeout(sync, transiting ? 24 : 60);
         });
       }
 
+      /* 只量左边界——过渡期间唯一需要跟的东西，成本比整包量测低一个数量级。 */
+      function syncLight() {
+        const vw = window.innerWidth || 1920;
+        const left = sidebarRightEdge(vw);
+        if (left !== state.left) {
+          state.left = left;
+          stage.style.left = left + 'px';
+          stage.style.width = Math.max(1, vw - left) + 'px';
+        }
+      }
+
       function sync() {
+        /* 侧栏正在展开/收起：只跟左边界，别做整包量测。 */
+        if (transiting) {
+          syncLight();
+          return;
+        }
         const box = computeStageBox();
         if (box.left !== state.left || box.width !== state.width || box.height !== state.height) {
           stage.style.left = box.left + 'px';
@@ -647,6 +672,45 @@ window.__ModuleLoader__.load({
         if (barEl) observer.observe(barEl);
       }
 
+      /* 侧栏过渡检测。
+         宿主用 grid-template-columns 的 transition 做展开/收起（AppFrame），
+         并在这期间给 .frame 挂 data-animating。那是逐帧 reflow 的过渡 ——
+         我们只需要跟着左边界走，不该在这段时间做整包量测。
+         除了盯 data-animating，还兜一层 transitionrun/transitionend：
+         transitionend 在 grid-template-columns 上不一定每次都冒出来
+         （中途被打断就不会），所以再用一个上限计时器确保一定会恢复。 */
+      let transitTimer = 0;
+      function beginTransit() {
+        transiting = 1;
+        /* 让舞台在过渡期间退出重绘路径（详见 perf.css 里同名选择器）。
+           浏览器于是可以复用上一帧纹理、只做位图平移。 */
+        stage.setAttribute('data-hk-transit', '1');
+        clearTimeout(transitTimer);
+        /* 过渡时长来自宿主的 --ds-transition-duration-slow，读不到就按 400ms。 */
+        const raw = getComputedStyle(document.documentElement).getPropertyValue('--ds-transition-duration-slow').trim();
+        const ms = parseFloat(raw);
+        transitTimer = setTimeout(endTransit, Number.isFinite(ms) && ms > 0 ? ms + 120 : 400);
+      }
+      function endTransit() {
+        clearTimeout(transitTimer);
+        transitTimer = 0;
+        if (!transiting) return;
+        transiting = 0;
+        stage.removeAttribute('data-hk-transit');
+        schedule();
+      }
+
+      const frameEl = document.querySelector('[data-shell-overlay]');
+      const frameRoot = frameEl && frameEl.parentElement;
+      if (frameRoot) {
+        const frameObs = new MutationObserver(function () {
+          if (frameRoot.hasAttribute('data-animating')) beginTransit();
+          else endTransit();
+        });
+        frameObs.observe(frameRoot, { attributes: true, attributeFilter: ['data-animating'] });
+        observers.push(frameObs);
+      }
+
       /* 只盯真正会改变聊天列宽度的那两个属性；类名/内联样式每帧都在变，
          挂在整棵子树上会白白唤醒观察器。宽度变化由 ResizeObserver 负责。
          childList 仍然要留着（切换会话、打开面板都会换节点），但不能续期去抖，
@@ -673,8 +737,10 @@ window.__ModuleLoader__.load({
         cancelAnimationFrame(raf);
         clearTimeout(timer);
         clearTimeout(starTimer);
+        clearTimeout(transitTimer);
         if (observer) observer.disconnect();
         mutations.disconnect();
+        for (const o of observers) o.disconnect();
         window.removeEventListener('resize', schedule);
         const current = document.getElementById(STAGE_ID);
         if (current) current.remove();

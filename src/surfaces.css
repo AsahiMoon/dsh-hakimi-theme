@@ -419,12 +419,19 @@ body[data-hakimi-theme] [data-queue-dock] {
   --dsw-alias-label-primary-dimmed: rgba(236, 230, 255, 0.95) !important;
 }
 
-/* ---- 输入卡：星云紫玻璃 + 香槟金发光描边（原版 composer 配方） ---- */
+/* ---- 输入卡：星云紫玻璃 + 香槟金发光描边（原版 composer 配方） ----
+ * ⚠️ 这里刻意**不用 backdrop-filter**。
+ * 侧栏展开/收起是 grid-template-columns 的过渡，宿主每帧都要 reflow 整页；
+ * 而 backdrop-filter 会让浏览器在每一帧重新采样它背后那一整块内容（这里是
+ * 星空 canvas + 星图 SVG）。两者叠加就是「展开时卡顿」的直接来源 ——
+ * 变成一次模糊采样 × 每帧 × 整块区域。
+ * 玻璃感改用「不透明渐变 + 内高光 + 描边」达成，视觉几乎等价，但零逐帧成本。
+ * 同理，下面气泡的模糊也一并去掉。 */
 body[data-hakimi-theme] [data-composer-card] {
-  background: linear-gradient(155deg, rgba(30, 28, 72, 0.86), rgba(20, 18, 50, 0.9)) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
+  background:
+    linear-gradient(155deg, rgba(30, 28, 72, 0.97), rgba(20, 18, 50, 0.99)) !important;
   box-shadow:
+    inset 0 1px 0 rgba(244, 224, 186, 0.16),
     0 0 0 1px rgba(236, 212, 162, 0.52),
     0 0 0 3px rgba(156, 148, 244, 0.24),
     0 10px 30px rgba(7, 6, 20, 0.54) !important;
@@ -433,6 +440,7 @@ body[data-hakimi-theme] [data-composer-card] {
 
 body[data-hakimi-theme] [data-composer-card]:focus-within {
   box-shadow:
+    inset 0 1px 0 rgba(244, 224, 186, 0.22),
     0 0 0 1px rgba(244, 220, 168, 0.86),
     0 0 24px rgba(156, 148, 244, 0.28),
     0 10px 32px rgba(7, 6, 20, 0.6) !important;
@@ -442,10 +450,11 @@ body[data-hakimi-theme] [data-composer-card] > div {
   border-color: rgba(186, 174, 240, 0.18) !important;
 }
 
-/* ---- 用户气泡：星空薰衣草玻璃 ---- */
+/* ---- 用户气泡：星空薰衣草玻璃 ----
+ * 同上：去掉 backdrop-filter，改用不透明底 + 内高光。 */
 body[data-hakimi-theme] [data-message-bubble] {
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background-image: linear-gradient(160deg, rgba(58, 52, 118, 0.34), rgba(40, 36, 92, 0.16));
+  box-shadow: inset 0 1px 0 rgba(214, 208, 246, 0.14);
 }
 
 /* ---- 浮层卡片 / 弹窗 / 菜单：星蓝紫玻璃 ---- */

@@ -104,8 +104,39 @@ html[data-hk-motion="off"] #hakimi-theme-stage {
   transition: none !important;
 }
 
-/* ---- 系统层面的减弱动效偏好优先于设置 ----
- * 用户本体设置里要求减弱动效时，无论插件选的是哪档都静止。 */
+/* ---- 侧栏展开/收起期间：让舞台退出重绘路径 ----
+ * 宿主的侧栏过渡是 grid-template-columns 的 transition，每一帧都在 reflow。
+ * 星空舞台是整窗大小、底下压着两层 canvas 与 380 多个 SVG 元素；只要它在
+ * 重绘范围内，浏览器每帧都要为它重新合成一次，而这一帧真正变化的东西其实
+ * 只有侧栏边缘那几十像素。
+ *
+ * 让舞台在过渡期间被提升为独立合成层（contain + translateZ），浏览器就可以
+ * 直接复用上一帧的纹理、只做位图平移，跳过内容重绘。过渡结束由 JS 摘掉
+ * （见客户端 data-hk-transit 的读写），所以平时不会常驻一层。
+ *
+ * 注意：这里只提升「舞台」自己，不碰宿主的任何元素 —— 侧栏、标题栏、按钮
+ * 的定位基准都不受影响。 */
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] {
+  /* ⚠️ 不能用 contain: strict —— 那个包含 size containment，会覆盖原版写在
+     舞台上的 container-type: size，导致所有 cqw/cqh 单位失效、贴图尺寸全塌。
+     这里只要 layout + paint containment：两者足以让浏览器把舞台当独立绘制
+     边界，从而复用上一帧纹理，同时不碰尺寸计算。 */
+  contain: layout paint;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* 过渡期间连装饰贴图的 drop-shadow 也可以先关掉：
+   它们挂在会动的元素上，每帧重算模糊是这一帧里最贵的一项。 */
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-ribbon,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-pendant,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-hourglass,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-cat,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-lantern,
+html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-hero {
+  filter: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #hakimi-theme-stage *,
   #hakimi-theme-stage *::before,
