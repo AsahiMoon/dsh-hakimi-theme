@@ -41,6 +41,11 @@ window.__ModuleLoader__.load({
     /* 动效档位：full = 原版全强度（默认），normal = 均衡，off = 全静止。 */
     const MOTION_MODES = ['full', 'normal', 'off'];
     const DEFAULT_MOTION = 'full';
+
+    /* 星空 canvas 的 DPR 上限。canvas 的像素数与内存按 dpr² 增长：
+       1920×1080 在 DPR1 是 8MB，DPR2 是 32MB，DPR3 是 71MB；4K 屏 DPR3 则 285MB。
+       2 在 2K/4K 上都已足够锐利，因此默认封顶 2（原版是 3）。 */
+    const MAX_DPR = 2;
     const MOTION_LABELS = { full: '全动效', normal: '均衡', off: '关闭' };
 
     /* 每个 SMIL 来源子树对应的舞台承载元素。 */
@@ -126,9 +131,18 @@ window.__ModuleLoader__.load({
 
     function createStarfield(canvas) {
       let lastKey = '';
+      /* 菱格纹用的离屏画布**复用一块**并与主画布同尺寸，而不是每次重绘新建。
+         原来每帧 new 一块 pw×ph 的画布：在 2K/DPR2 下主画布 56MB，那块又是一个
+         56MB，峰值直接翻倍；尺寸变化时旧的那块要等 GC 才回收，期间两份同时存在。
+         复用后峰值只剩一份。 */
+      let trellis = null;
+      let moonCv = null;
       return function render(stageW, stageH) {
         if (!canvas || stageW < 10 || stageH < 10) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        /* DPR 上限是内存的第一决定项：canvas 像素数按 dpr² 增长。
+           4K 屏 + DPR3 时主画布就要 285MB。2 已足够锐利（1.5 倍已是肉眼难辨），
+           需要更锐的用户可自行调高。 */
+        const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
         const key = stageW + 'x' + stageH + '@' + dpr;
         if (key === lastKey) return;
         lastKey = key;
@@ -155,11 +169,16 @@ window.__ModuleLoader__.load({
         ctx.scale(scale, scale);
 
         /* 1. 45° 极浅菱格纹 + 细金点，中心径向擦除 */
-        const trCv = document.createElement('canvas');
-        trCv.width = pw;
-        trCv.height = ph;
+        if (!trellis) trellis = document.createElement('canvas');
+        const trCv = trellis;
+        if (trCv.width !== pw || trCv.height !== ph) {
+          trCv.width = pw;
+          trCv.height = ph;
+        }
         const tctx = trCv.getContext('2d');
         if (tctx) {
+          tctx.setTransform(1, 0, 0, 1, 0, 0);
+          tctx.clearRect(0, 0, pw, ph);
           tctx.translate(offX, offY);
           tctx.scale(scale, scale);
           const step = 70;
@@ -270,12 +289,18 @@ window.__ModuleLoader__.load({
         drawStar4(ctx, ox + 48 * csc, oy + 78 * csc, 4.2, 'rgba(237,213,162,0.92)', 0.28);
         drawStar4(ctx, ox + 92 * csc, oy + 78 * csc, 4.2, 'rgba(237,213,162,0.92)', 0.28);
 
-        /* 5. 弯月与双星 */
-        const mc = document.createElement('canvas');
-        mc.width = 120;
-        mc.height = 120;
+        /* 5. 弯月与双星 —— 120×120 的小画布，同样复用一块。 */
+        if (!moonCv) {
+          moonCv = document.createElement('canvas');
+          moonCv.width = 120;
+          moonCv.height = 120;
+        }
+        const mc = moonCv;
         const mctx = mc.getContext('2d');
         if (mctx) {
+          mctx.setTransform(1, 0, 0, 1, 0, 0);
+          mctx.globalCompositeOperation = 'source-over';
+          mctx.clearRect(0, 0, 120, 120);
           mctx.fillStyle = 'rgba(243,230,200,0.88)';
           mctx.beginPath();
           mctx.arc(60, 60, 22, 0, Math.PI * 2);
@@ -284,6 +309,7 @@ window.__ModuleLoader__.load({
           mctx.beginPath();
           mctx.arc(70, 50, 19, 0, Math.PI * 2);
           mctx.fill();
+          mctx.globalCompositeOperation = 'source-over';
           ctx.drawImage(mc, 1150 - 60, 150 - 60);
         }
         drawStar4(ctx, 1134, 124, 6.2, 'rgba(237,213,162,0.92)', 0.28);

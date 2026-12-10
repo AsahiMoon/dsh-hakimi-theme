@@ -1,6 +1,6 @@
 {
   "name": "dsh-hakimi-theme",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "哈基米星轨动态皮肤（Antigravity 版移植）：HiDPI 星空舞台、星图与占星表、立绘光环、悬浮沙漏与睡猫提灯，外加侧栏 ✦/✧ 实时开关。",
   "type": "module",
   "main": "index.js",
