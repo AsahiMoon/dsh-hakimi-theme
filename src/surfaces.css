@@ -185,12 +185,16 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-alias-brand-primary: #8f8be8 !important;
   --dsw-alias-brand-primary-invert: #f2ecff !important;
   --dsw-alias-brand-text: #cfc9ff !important;
-  --dsw-alias-button-contrast-fill: rgba(60, 54, 118, 0.9) !important;
+  /* contrast-fill 与 label-primary-inverted（深字）配对：原来是深底×深字仅 2.25:1，
+     改为浅底深字约 14:1；label-primary-inverted 还被 SVG logo fill 用到，不能动。 */
+  --dsw-alias-button-contrast-fill: #f2ecff !important;
   --dsw-alias-button-ghost-active-fill: #423c8e !important;
+  --dsw-alias-button-ghost-active-hover: #2e2a64 !important;
   --dsw-alias-markdown-citation: rgba(196, 190, 236, 0.86) !important;
   --dsw-alias-markdown-code-segment-selected: #46409a !important;
   --dsw-alias-markdown-code-segment-unselected: #262356 !important;
   --dsw-alias-markdown-tag: #3a3472 !important;
+  --dsw-alias-onboarding-card-fill: #1a1838 !important;
   --dsw-alias-onboarding-secondary-fill: #242150 !important;
 
   --dsw-alias-hovercard-label-primary: #f2ecff !important;
@@ -199,15 +203,14 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-alias-hovercard-state-done: rgba(158, 226, 190, 0.92) !important;
   --dsw-alias-hovercard-state-error: rgba(248, 158, 168, 0.94) !important;
 
-  rgba(244, 228, 198, 0.95) !important: rgba(244, 228, 198, 0.95) !important;
   --dsw-alias-toast-label: #f4e4c6 !important;
   --dsw-alias-toast-action: rgba(237, 213, 162, 0.95) !important;
   --dsw-alias-tooltip-label: #f2ecff !important;
   --dsw-alias-tooltip-key-bg: rgba(60, 54, 118, 0.9) !important;
 
-  --dsw-alias-interactive-bg-hover: rgba(132, 124, 228, 0.22) !important;
-  --dsw-alias-interactive-bg-hover-solid: rgba(132, 124, 228, 0.3) !important;
-  --dsw-alias-interactive-bg-active: rgba(132, 124, 228, 0.32) !important;
+  --dsw-alias-interactive-bg-hover: #242150 !important;
+  --dsw-alias-interactive-bg-hover-solid: #2e2a64 !important;
+  --dsw-alias-interactive-bg-active: #3a3472 !important;
 
   --dsw-alias-scrollbar-bg-l1: rgba(143, 139, 232, 0.22) !important;
   --dsw-alias-scrollbar-bg-l2: rgba(143, 139, 232, 0.28) !important;
@@ -221,7 +224,7 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   /* 其余表面令牌：宿主浅色主题下这些会解析成浅色值，压在深靛蓝上会出现
      白块（骨架屏、插图底、主按钮、开关滑块）。一并覆成同一套丝绒色。 */
   --dsw-alias-bg-skeleton: #26234e !important;
-  --dsw-alias-bg-multi-select: rgba(104, 92, 206, 0.24) !important;
+  --dsw-alias-bg-multi-select: #3a3472 !important;
   --dsw-alias-bg-module-platform: #14122f !important;
   --dsw-alias-bg-mask-drop: rgba(8, 7, 24, 0.7) !important;
   --dsw-alias-bg-mask-photo: rgba(8, 7, 24, 0.88) !important;
@@ -231,13 +234,14 @@ body[data-hakimi-theme][data-ds-dark-theme] {
   --dsw-alias-illustration-inset: #14122f !important;
   --dsw-alias-illustration-shadow: rgba(8, 7, 24, 0.5) !important;
   --dsw-alias-illustration-surface: #1f1d44 !important;
-  --dsw-alias-button-primary-fill: rgba(122, 110, 226, 0.94) !important;
-  --dsw-alias-button-primary-hover: rgba(140, 128, 238, 0.96) !important;
-  --dsw-alias-button-primary-dimmed: rgba(96, 86, 188, 0.62) !important;
+  --dsw-alias-button-primary-fill: #4c43a0 !important;
+  --dsw-alias-button-primary-hover: #5a4fc4 !important;
+  --dsw-alias-button-primary-dimmed: #4c43a0 !important;
   /* 宿主浅色主题下 button-info-fill 取静态亮蓝 #4176e6（--dsw-static-deepseek-500），
-     第三方插件 dsh-context 在「全部」类 chip 上用它作亮蓝底配白字，对比偏低；
-     统一改回同族星云紫，与选中态一致。 */
-  --dsw-alias-button-info-fill: rgba(122, 110, 226, 0.94) !important;
+     第三方插件 dsh-context 在「全部」类 chip 上用它作亮蓝底配白字，对比偏低。
+     取实色 #4c43a0（与 primary-fill 同值）：配 label-on-color (#fdfbff) 为 7.80:1；
+     上一版 rgba(122,110,226,.94) 叠浅底只有 3.59~4.28:1，不达 4.5。 */
+  --dsw-alias-button-info-fill: #4c43a0 !important;
   --dsw-alias-switch-thumb: #f4f1ff !important;
   --dsw-alias-markdown-placeholder: rgba(196, 190, 236, 0.5) !important;
   --dsw-alias-label-on-color: #fdfbff !important;
@@ -260,7 +264,8 @@ body[data-hakimi-theme][data-ds-dark-theme] {
  * 上面那一大块只覆盖 --dsw-alias-* / --dsw-specific-*，alias 覆盖管不到插件的
  * 私有 --lc-* 变量，于是分段轨道、十余处容器和整页底色全部发白；而我们把
  * 未选中按钮文字改成了 rgba(214,208,246,.86) 浅紫白，叠在 #f1f3f5 上仅约
- * 1.27:1，几乎不可读（选中态走 button-primary-fill 紫底白字，约 4.18:1 反而清晰）。
+ * 1.27:1，几乎不可读（选中态走 button-primary-fill 紫底白字，现已加深到 #4c43a0
+ * 约 7.58:1 反而清晰）。
  *
  * 只在这里把两个私有变量按宿主深色分支的口径改回深靛蓝：
  *   --lc-control-track 与 --dsw-alias-bg-layer-2 同值 #1f1d44；
@@ -275,6 +280,33 @@ body[data-hakimi-theme][data-ds-dark-theme] {
 html.hakimi-theme-on body[data-hakimi-theme] {
   --lc-control-track: #1f1d44 !important;
   --lc-canvas: #100f25 !important;
+}
+
+/* ---- 同插件的稳定类名兜底（可选防线）----
+ * dsh-context 内嵌的 23 个 CSS 模块统一用 lc- 前缀的稳定类名（非哈希），证据充分。
+ * 令牌层已能修好当前版本；这层只在插件将来改名/换变量名时保住可读性。
+ * 取值一律对齐上面的令牌，避免两处配色各自漂移：
+ *   轨道 #1f1d44 = --lc-control-track，hover #2e2a64 = interactive-bg-hover-solid，
+ *   选中 #4c43a0 = button-primary-fill，整页 #100f25 = --lc-canvas。 */
+body[data-hakimi-theme] .lc-gran,
+body[data-hakimi-theme] .lc-kinds {
+  background-color: #1f1d44 !important;
+}
+
+body[data-hakimi-theme] .lc-gran-btn:hover {
+  background-color: #2e2a64 !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+body[data-hakimi-theme] .lc-gran-on,
+body[data-hakimi-theme] .lc-gran-on:hover {
+  background-color: #4c43a0 !important;
+  color: #fbf7ff !important;
+}
+
+body[data-hakimi-theme] .lc-root,
+body[data-hakimi-theme] .lc-ov-page {
+  background: #100f25 !important;
 }
 
 /* 原生 UA 控件（select 弹层、原生右键菜单、焦点环）跟随深色。 */
@@ -418,7 +450,7 @@ body[data-hakimi-theme] [role="tab"][aria-selected="true"] {
 /* 选中的 tab 若带底色，确保它是深靛蓝而不是宿主浅色值。 */
 body[data-hakimi-theme] [data-dockkit-tab][aria-selected="true"],
 body[data-hakimi-theme] [role="tab"][aria-selected="true"] {
-  background-color: rgba(132, 124, 228, 0.32) !important;
+  background-color: #423c8e !important;
 }
 
 /* ---- 标签 / chip（插件市场的 tag 就在这里）----
@@ -426,7 +458,7 @@ body[data-hakimi-theme] [role="tab"][aria-selected="true"] {
  * 这里对标记类容器再兜一层，避免文字踩在白底上。 */
 body[data-hakimi-theme] [data-hakimi-tag],
 body[data-hakimi-theme] .dsh-market-tag {
-  background-color: rgba(122, 110, 226, 0.34) !important;
+  background-color: #3a3472 !important;
   color: var(--dsw-alias-label-primary) !important;
 }
 
