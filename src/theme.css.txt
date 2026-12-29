@@ -218,12 +218,13 @@ html.hakimi-theme-on #hakimi-theme-stage {
   filter: drop-shadow(0 0 7px rgba(244, 216, 156, 0.24));
 }
 
-/* Unified Hero Unit (L4): Hero + Back Astrolabe Halo + 3D Prism Satellite Rings share EXACT 714x828 viewBox */
+/* Unified Hero Unit (L4): Hero + Back Astrolabe Halo + 3D Prism Satellite Rings share EXACT 714x828 viewBox.
+   Viewport-anchored at the original right/bottom composition; sidebars only cover it. */
 #hakimi-theme-stage .hk-hero-unit {
   position: absolute;
-  right: calc(-0.6cqw + 1.2cqw * var(--hk-right-open-p, 0));
+  right: -0.6cqw;
   bottom: 0;
-  height: min(calc(66cqh - 8cqh * var(--hk-right-open-p, 0)), calc(44cqw - 6cqw * var(--hk-right-open-p, 0)));
+  height: min(66cqh, 44cqw);
   aspect-ratio: 714 / 828;
   z-index: 3;
   overflow: visible;

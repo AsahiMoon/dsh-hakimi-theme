@@ -104,57 +104,18 @@ html[data-hk-motion="off"] #hakimi-theme-stage {
   transition: none !important;
 }
 
-/* ---- 侧栏展开/收起期间：让舞台退出重绘路径 ----
- * 宿主的侧栏过渡是 grid-template-columns 的 transition，每一帧都在 reflow。
- * 星空舞台是整窗大小、底下压着两层 canvas 与 380 多个 SVG 元素；只要它在
- * 重绘范围内，浏览器每帧都要为它重新合成一次，而这一帧真正变化的东西其实
- * 只有侧栏边缘那几十像素。
- *
- * 让舞台在过渡期间被提升为独立合成层（contain + translateZ），浏览器就可以
- * 直接复用上一帧的纹理、只做位图平移，跳过内容重绘。过渡结束由 JS 摘掉
- * （见客户端 data-hk-transit 的读写），所以平时不会常驻一层。
- *
- * 注意：这里只提升「舞台」自己，不碰宿主的任何元素 —— 侧栏、标题栏、按钮
- * 的定位基准都不受影响。 */
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] {
-  /* ⚠️ 不能用 contain: strict —— 那个包含 size containment，会覆盖原版写在
-     舞台上的 container-type: size，导致所有 cqw/cqh 单位失效、贴图尺寸全塌。
-     这里只要 layout + paint containment：两者足以让浏览器把舞台当独立绘制
-     边界，从而复用上一帧纹理，同时不碰尺寸计算。 */
-  contain: layout paint;
-  transform: translateZ(0);
-  will-change: transform;
-}
-
-/* ---- 过渡期间冻结画布的 CSS 尺寸 ----
- * 这是「客户端卡、网页不卡」的机械原因：星尘画布写的是 width/height: 100%，
- * 而舞台宽度在侧栏展开时逐帧变化。CSS 尺寸一变，浏览器就得把那张整窗位图
- * 重新缩放采样一遍 —— 在浏览器里这只是一次 GPU 位图拉伸，代价小到看不出；
- * 在 Electron 桌面壳里，同样的位图要经过多一层合成，于是变成肉眼可见的卡。
- *
- * 修法：过渡期间把画布从「跟随舞台尺寸」改成「按自身位图尺寸对齐左上角」。
- * 位图的像素尺寸只在 renderStars() 里变（而那里本来就有去重），过渡期间
- * 它完全不动，浏览器于是可以直接平移已有纹理，零重采样。
- * 代价：过渡的那 ~300ms 里，舞台右边缘可能出现一条极窄的空隙 —— 它被
- * 背景色（舞台自身 background: #100f25）盖住，实际看不见。 */
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-stars-canvas,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-bg-canvas {
-  width: auto !important;
-  height: auto !important;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: none !important;
-}
-
-/* 过渡期间连装饰贴图的 drop-shadow 也可以先关掉：
-   它们挂在会动的元素上，每帧重算模糊是这一帧里最贵的一项。 */
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-ribbon,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-pendant,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-hourglass,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-cat,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-lantern,
-html.hakimi-theme-on #hakimi-theme-stage[data-hk-transit="1"] .hk-hero {
-  filter: none !important;
+/* ---- 均衡/关闭档：侧栏开关只让宿主重排一次 ----
+ * AppFrame 在 data-animating 期间补间 grid-template-columns，是左右栏开关逐帧
+ * 重排消息列的源头；左栏根节点同时用 data-sidebar-animating 补间 width。
+ * 这里只缩这两个宿主布局过渡，保留 1ms 非零时长让 transitionend 正常触发，
+ * AppFrame 的 animating 才能自行清理。不动右栏 dock 的 transform 滑动、宽内容
+ * 淡入或主题其它动画；全动效档与宿主主动禁用的拖动/全屏切换也不匹配。
+ * 属性是宿主稳定语义，不依赖 CSS Modules 哈希类名。 */
+@media (prefers-reduced-motion: no-preference) {
+  html.hakimi-theme-on:is([data-hk-motion="normal"], [data-hk-motion="off"]) [data-animating]:not([data-dragging]):not([data-rightbar-fullscreen]):not([data-rightbar-instant]):has(> [data-shell-overlay]),
+  html.hakimi-theme-on:is([data-hk-motion="normal"], [data-hk-motion="off"]) [data-sidebar-animating] {
+    transition-duration: 1ms !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

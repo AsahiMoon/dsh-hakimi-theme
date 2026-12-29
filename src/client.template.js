@@ -36,8 +36,6 @@ window.__ModuleLoader__.load({
     const MOTION_KEY = 'dsh_hakimi_star_orbit_motion_v1';
     const CHANGE_EVENT = 'dsh-hakimi-theme-change';
     const MOTION_EVENT = 'dsh-hakimi-theme-motion';
-    const OWN_IDS = new Set([STAGE_ID]);
-
     /* 动效档位：full = 原版全强度（默认），normal = 均衡，off = 全静止。 */
     const MOTION_MODES = ['full', 'normal', 'off'];
     const DEFAULT_MOTION = 'full';
@@ -374,43 +372,6 @@ window.__ModuleLoader__.load({
 
     /* ---------------- 舞台几何 ---------------- */
 
-    /* 退化路径：没有会话容器时（比如没选会话的空白页），退回
-       「左栏右边界 → 右栏左边界」。左栏只接受宽度像侧栏的祖先（≤ 45% 视口宽），
-       否则会一路找到整窗的 .frame。 */
-    function sidebarRightEdge(vw) {
-      const el = document.querySelector('[data-slot="sidebar"]');
-      if (!el) return 0;
-      const limit = Math.max(240, Math.round(vw * 0.45));
-      let best = 0;
-      let cur = el;
-      for (let depth = 0; depth < 4 && cur && cur !== document.body; depth++) {
-        const r = cur.getBoundingClientRect();
-        if (r.width >= 1 && r.width <= limit && r.height >= 1 && r.left <= 8) {
-          best = Math.max(best, Math.round(r.right));
-        }
-        if (best > 0 && r.width > limit) break;
-        cur = cur.parentElement;
-      }
-      return best;
-    }
-
-    /* 右侧让路：右栏只在自己占据网格列（宽度像样）时才算界线；它零宽悬在
-       中间列外侧时不能拿它的 left，否则聊天列会被压成一条缝。 */
-    function chatColumnRight(left, vw) {
-      let right = vw;
-      const panel = document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]');
-      if (panel) {
-        const r = panel.getBoundingClientRect();
-        if (r.width >= 120 && r.left > left + 80 && r.left < vw - 1) right = Math.min(right, Math.round(r.left));
-      }
-      const bar = document.querySelector('[data-rightbar-col]');
-      if (bar) {
-        const r = bar.getBoundingClientRect();
-        if (r.width >= 120 && r.left > left + 80 && r.left < right) right = Math.min(right, Math.round(r.left));
-      }
-      return right;
-    }
-
     /* 桌面壳把标题栏横条画在 AppFrame 的 padding-top 上；舞台从它下面开始，
        免得星空被标题栏压掉一截。 */
     function windowChromeTop() {
@@ -421,68 +382,17 @@ window.__ModuleLoader__.load({
       return Number.isFinite(px) && px > 0 ? Math.round(px) : 0;
     }
 
-    /* 聊天正文列的左边界与宽度。
-     * 宿主的正文不是「占满聊天列」，而是居中、宽度
-     *   clamp(680px, 聊天列宽 × 0.64, 920px)
-     * （ConversationRoot：--dsh-chat-content-width）。立绘如果只贴着窗口右缘，
-     * 窄窗口或大正文列时必然压到文字上 —— 所以要把正文列量出来，让护眼带与
-     * 立绘都以它为基准。
-     * 优先读宿主自己发布的 --dsh-chat-content-width（它才是正文真实的渲染宽度），
-     * 读不到再退回 0.64 比例。 */
-    function chatTextColumn(chatLeft, chatRight) {
-      let width = 0;
-      const anchor = document.querySelector('[data-conversation-content]')
-        || document.querySelector('[data-slot="main.conversation"]');
-      if (anchor) {
-        const raw = getComputedStyle(anchor).getPropertyValue('--dsh-chat-content-width').trim();
-        const px = parseFloat(raw);
-        if (Number.isFinite(px) && px > 0) width = px;
-      }
-      const columnWidth = Math.max(0, chatRight - chatLeft);
-      if (width <= 0 && columnWidth > 0) {
-        width = Math.min(920, Math.max(680, columnWidth * 0.64));
-      }
-      width = Math.min(width, columnWidth);
-      /* 正文列在聊天列里居中 */
-      const center = chatLeft + columnWidth / 2;
-      const left = Math.round(center - width / 2);
-      return { left: left, right: Math.round(left + width), width: Math.round(width) };
-    }
-
-    /* 原版的 --hk-right-open-p 是 0→1 的连续进度（右栏展开多少、立绘与光环就缩让
-       多少），不是布尔值。这里沿用它的参考宽度公式，保证立绘让位的节奏一致。 */
-    function rightOpenProgress(vw, rightPaneLeft) {
-      if (rightPaneLeft >= vw - 1) return 0;
-      const openW = Math.max(0, vw - rightPaneLeft);
-      const refW = Math.min(460, Math.max(260, vw * 0.22));
-      return Math.round(Math.min(1, openW / refW) * 1000) / 1000;
-    }
-
+    /* 舞台只跟视口和标题栏高度走。侧栏、正文列和开合进度都不参与构图：
+       左、右侧栏是盖在整窗舞台上方的工作面，只负责遮挡和露出同一幅画。 */
     function computeStageBox() {
       const vw = window.innerWidth || 1920;
       const vh = window.innerHeight || 1080;
       const top = windowChromeTop();
-
-      /* 舞台铺满**整个窗口**，不是只铺聊天列——丝带、沙漏、睡猫、立绘本来就该
-         落在窗口四角，左栏靠半透明渐变透出星空。
-         但立绘不能压在正文上，所以要把「正文列右边界」一并算出来交给 CSS：
-         立绘的可用宽度 = max(0, 正文列右侧 → 窗口右缘) 的那条空白带。 */
-      const chatLeft = sidebarRightEdge(vw);
-      const chatRight = chatColumnRight(chatLeft, vw);
-      const text = chatTextColumn(chatLeft, chatRight);
-
-      const left = 0;
-      const right = vw;
       return {
-        left: left,
+        left: 0,
         top: top,
-        width: Math.max(1, right - left),
+        width: Math.max(1, vw),
         height: Math.max(1, vh - top),
-        progress: rightOpenProgress(vw, chatRight),
-        /* 正文列（相对舞台左缘的坐标，舞台左缘恒为 0） */
-        textLeft: text.left,
-        textRight: text.right,
-        textWidth: text.width,
       };
     }
 
@@ -579,21 +489,16 @@ window.__ModuleLoader__.load({
       syncSmil(stage, getMotion());
 
       const renderStars = createStarfield(stage.querySelector('.hk-stars-canvas'));
-      const state = { left: -1, width: -1, height: -1, progress: -1 };
+      const state = { left: -1, width: -1, height: -1 };
       let reported = false;
       let lastRender = { w: -1, h: -1 };
 
       let raf = 0;
       let timer = 0;
       let starTimer = 0;
-      /* 本函数建立的所有 observer，dispose 时统一断开。 */
-      const observers = [];
-      /* 侧栏展开/收起是一次约 300ms 的 grid-template-columns 过渡，宿主每一帧
-         都在 reflow。这段时间里我们如果跟着量 DOM，就会把一次正常的过渡拖成
-         卡顿：computeStageBox 要连续调用十几个 getBoundingClientRect 与
-         getComputedStyle（都是强制同步布局），再写 7 个 CSS 变量。 */
-      let transiting = 0;
 
+      /* 只为真实视口变化（窗口缩放、标题栏高度变化）重写舞台尺寸。
+         侧栏开合不改变这里量到的任何值，因此无需监听侧栏或正文列。 */
       function schedule() {
         if (raf) return;
         raf = requestAnimationFrame(function () {
@@ -604,57 +509,22 @@ window.__ModuleLoader__.load({
       }
 
       function sync() {
-        /* 过渡期间什么都不做。
-           舞台铺满整窗（left:0, width:vw），侧栏展开时舞台的几何本来就完全不变 ——
-           变的只是压在上面的侧栏宽度。
-           原来的写法会在过渡中每帧重写舞台的 width，而 width 一改，里面那张
-           整窗画布就得重新缩放采样；在 Electron 桌面壳的多一层合成路径上，
-           这一步就是肉眼可见的卡顿（这也是「网页不卡、客户端卡」的机械原因）。
-           既然几何不变，最省的做法是一次 style 都不写：浏览器可以把整块舞台
-           当静态图层直接复用。过渡结束后 endTransit() 会做一次完整量测补齐。 */
-        if (transiting) return;
         const box = computeStageBox();
-        if (box.left !== state.left || box.width !== state.width || box.height !== state.height) {
-          stage.style.left = box.left + 'px';
-          stage.style.top = box.top + 'px';
-          stage.style.width = box.width + 'px';
-          stage.style.height = box.height + 'px';
-          state.left = box.left;
-          state.width = box.width;
-          state.height = box.height;
-          clearTimeout(starTimer);
-          starTimer = setTimeout(function () {
-            starTimer = 0;
-            if (lastRender.w === state.width && lastRender.h === state.height) return;
-            lastRender = { w: state.width, h: state.height };
-            renderStars(state.width, state.height);
-          }, 180);
-        }
-        if (box.progress !== state.progress) {
-          state.progress = box.progress;
-          stage.style.setProperty('--hk-right-open-p', String(box.progress));
-        }
-
-        /* 把正文列交给 CSS。立绘与护眼带都以它为准，而不是以窗口为准，
-           这样立绘只占正文右侧的空白带，不会压到文字。 */
-        stage.style.setProperty('--hk-text-left', box.textLeft + 'px');
-        stage.style.setProperty('--hk-text-right', box.textRight + 'px');
-        stage.style.setProperty('--hk-text-width', box.textWidth + 'px');
-        /* 正文右侧的空白带有多宽：立绘最多占这么多（再留一点呼吸空间）。
-           立绘盒靠原版的 height + aspect-ratio 定尺寸，所以只能用 max-width
-           去夹；浏览器会按比例缩高度，714:828 不变形。 */
-        const gutter = Math.max(0, box.width - box.textRight);
-        const heroMaxWidth = Math.max(0, gutter - 16);
-        stage.style.setProperty('--hk-right-gutter', gutter + 'px');
-        stage.style.setProperty('--hk-hero-max-width', heroMaxWidth + 'px');
-        /* 空白带窄到放不下立绘时直接收起：缩成一小团色块反而更碍眼，让位给正文。 */
-        const heroUnit = stage.querySelector('.hk-hero-unit');
-        if (heroUnit) {
-          if (gutter < 180) heroUnit.setAttribute('data-hk-hero-hidden', '1');
-          else heroUnit.removeAttribute('data-hk-hero-hidden');
-        }
-        /* 正文左侧的空白带：护眼带往左的最远可达点。 */
-        stage.style.setProperty('--hk-left-gutter', Math.max(0, box.textLeft) + 'px');
+        if (box.left === state.left && box.width === state.width && box.height === state.height) return;
+        stage.style.left = box.left + 'px';
+        stage.style.top = box.top + 'px';
+        stage.style.width = box.width + 'px';
+        stage.style.height = box.height + 'px';
+        state.left = box.left;
+        state.width = box.width;
+        state.height = box.height;
+        clearTimeout(starTimer);
+        starTimer = setTimeout(function () {
+          starTimer = 0;
+          if (lastRender.w === state.width && lastRender.h === state.height) return;
+          lastRender = { w: state.width, h: state.height };
+          renderStars(state.width, state.height);
+        }, 180);
 
         /* 首次量到的舞台矩形留一份，方便现场核对。 */
         if (!reported) {
@@ -663,72 +533,9 @@ window.__ModuleLoader__.load({
           console.log('[dsh-hakimi-theme] 舞台矩形', box);
         }
       }
+      /* 文档根只跟真实视口一起变化，不再观察侧栏列、正文或宿主动画属性。 */
       const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
-      if (observer) {
-        observer.observe(document.documentElement);
-        const sideEl = document.querySelector('[data-slot="sidebar"]');
-        if (sideEl) observer.observe(sideEl);
-        const barEl = document.querySelector('[data-rightbar-col]');
-        if (barEl) observer.observe(barEl);
-      }
-
-      /* 侧栏过渡检测。
-         宿主用 grid-template-columns 的 transition 做展开/收起（AppFrame），
-         并在这期间给 .frame 挂 data-animating。那是逐帧 reflow 的过渡 ——
-         我们只需要跟着左边界走，不该在这段时间做整包量测。
-         除了盯 data-animating，还兜一层 transitionrun/transitionend：
-         transitionend 在 grid-template-columns 上不一定每次都冒出来
-         （中途被打断就不会），所以再用一个上限计时器确保一定会恢复。 */
-      let transitTimer = 0;
-      function beginTransit() {
-        transiting = 1;
-        /* 让舞台在过渡期间退出重绘路径（详见 perf.css 里同名选择器）。
-           浏览器于是可以复用上一帧纹理、只做位图平移。 */
-        stage.setAttribute('data-hk-transit', '1');
-        clearTimeout(transitTimer);
-        /* 过渡时长来自宿主的 --ds-transition-duration-slow，读不到就按 400ms。 */
-        const raw = getComputedStyle(document.documentElement).getPropertyValue('--ds-transition-duration-slow').trim();
-        const ms = parseFloat(raw);
-        transitTimer = setTimeout(endTransit, Number.isFinite(ms) && ms > 0 ? ms + 120 : 400);
-      }
-      function endTransit() {
-        clearTimeout(transitTimer);
-        transitTimer = 0;
-        if (!transiting) return;
-        transiting = 0;
-        stage.removeAttribute('data-hk-transit');
-        schedule();
-      }
-
-      const frameEl = document.querySelector('[data-shell-overlay]');
-      const frameRoot = frameEl && frameEl.parentElement;
-      if (frameRoot) {
-        const frameObs = new MutationObserver(function () {
-          if (frameRoot.hasAttribute('data-animating')) beginTransit();
-          else endTransit();
-        });
-        frameObs.observe(frameRoot, { attributes: true, attributeFilter: ['data-animating'] });
-        observers.push(frameObs);
-      }
-
-      /* 只盯真正会改变聊天列宽度的那两个属性；类名/内联样式每帧都在变，
-         挂在整棵子树上会白白唤醒观察器。宽度变化由 ResizeObserver 负责。
-         childList 仍然要留着（切换会话、打开面板都会换节点），但不能续期去抖，
-         否则流式输出期间每秒几十次变更会让 sync 永远等不到静默期。 */
-      const mutations = new MutationObserver(function (records) {
-        for (const rec of records) {
-          if (rec.target && OWN_IDS.has(rec.target.id)) continue;
-          if (raf) return;
-          schedule();
-          return;
-        }
-      });
-      mutations.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-sidebar-right-open', 'data-sidebar-collapsed'],
-      });
+      if (observer) observer.observe(document.documentElement);
       window.addEventListener('resize', schedule, { passive: true });
 
       sync();
@@ -737,10 +544,7 @@ window.__ModuleLoader__.load({
         cancelAnimationFrame(raf);
         clearTimeout(timer);
         clearTimeout(starTimer);
-        clearTimeout(transitTimer);
         if (observer) observer.disconnect();
-        mutations.disconnect();
-        for (const o of observers) o.disconnect();
         window.removeEventListener('resize', schedule);
         const current = document.getElementById(STAGE_ID);
         if (current) current.remove();
